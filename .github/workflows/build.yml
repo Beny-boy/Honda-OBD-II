@@ -80,7 +80,7 @@ jobs:
       - name: ESP32-Paket installieren
         run: |
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.1.1 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
 
       - name: Firmware übersetzen
         run: arduino-cli compile --fqbn esp32:esp32:esp32 --export-binaries CTBridge_ESP32

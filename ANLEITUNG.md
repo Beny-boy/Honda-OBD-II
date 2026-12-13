@@ -109,7 +109,7 @@ Am iPhone gibt es keinen USB-Adapter. Die Brücke übernimmt deshalb das Honda-P
 ### Firmware aufspielen
 
 - **Variante A (einfach):** Lade nach dem GitHub-Lauf das Artifact **CTBridge-Firmware** herunter und spiel es mit einem Web-Flasher (z. B. „ESP Tool“ von Espressif im Chrome-Browser) auf.
-- **Variante B:** Installiere die Arduino IDE und darin das Paket **esp32** von Espressif. Öffne `CTBridge_ESP32/CTBridge_ESP32.ino`, wähle das Board **ESP32 Dev Module** und klicke auf **Hochladen**.
+- **Variante B:** Installiere die Arduino IDE und darin das Paket **esp32** von Espressif. Wähle im Boardverwalter ausdrücklich die **Version 3.1.1**: Mit Version 4.0 lässt sich die Firmware nicht übersetzen, weil dort die Bluetooth-Bibliothek fehlt. Öffne `CTBridge_ESP32/CTBridge_ESP32.ino`, wähle das Board **ESP32 Dev Module** und klicke auf **Hochladen**.
 
 Die blaue LED am ESP32 leuchtet, solange eine Bluetooth-Verbindung besteht.
 
