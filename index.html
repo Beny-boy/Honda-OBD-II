@@ -1,0 +1,432 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CT Werkstatt 0.9.1</title><style>
+*{box-sizing:border-box}body{margin:0;background:#e8edf1;color:#182733;font:15px system-ui,Arial,sans-serif}header{background:#fff;border-bottom:1px solid #aebac5;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:23px;margin:0;color:#193e65}small{color:#53677a}button{font:inherit;padding:9px 13px;border:1px solid #8799a9;border-radius:4px;background:linear-gradient(#fff,#e5ebf1);color:#182733;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:#173f69;color:white}nav{display:flex;gap:3px;padding:4px 12px;background:#d3dce4;flex-wrap:wrap}nav button{flex:1;font-weight:650}nav button:nth-child(1){background:#fff3af}nav button:nth-child(2){background:#d4f4f3}nav button:nth-child(3){background:#f8dce0}nav button.active{border-bottom:4px solid #173f69}.tools{display:flex;gap:7px;flex-wrap:wrap;background:#f6f8fa;padding:10px 20px;border-bottom:1px solid #bac5ce}.layout{display:grid;grid-template-columns:215px 1fr;min-height:75vh;max-width:1450px;margin:auto}aside{background:#edf1f5;padding:12px;border-right:1px solid #becad5}aside button{display:block;width:100%;text-align:left;margin-bottom:6px}aside button.active{background:#d2e7fb;border-left:4px solid #164574;font-weight:bold}main{background:white;padding:18px;min-width:0}h2{font-size:22px;margin:0 0 8px}p{line-height:1.45} .notice{border-left:4px solid #c38820;background:#fff3d6;padding:9px 13px;margin:10px 0}.badge{display:inline-block;background:#dbe7f0;border:1px solid #a6b6c3;padding:4px 8px;font-size:12px;font-weight:bold}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:18px 0}.tile{min-height:100px;border:2px solid #416b96;border-radius:6px;background:#e0efff;padding:12px;display:flex;flex-direction:column;justify-content:space-between;text-align:center}.tile b{font-size:22px;color:#143a61}.tile small{font-size:12px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px;border:1px solid #c0cbd5}th{background:#dce7f1}tr:nth-child(even){background:#f4f7fa}footer{background:#18344c;color:white;padding:10px 20px;position:sticky;bottom:0;font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f8;border:1px solid #c8d3dd;padding:12px;max-height:300px;overflow:auto}canvas{width:100%;height:220px;border:1px solid #b7c3ce}select,input{font:inherit;max-width:100%;padding:7px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.muted{color:#5d7080}.panel{border:1px solid #c7d2dc;padding:14px;margin:12px 0} @media(max-width:680px){header{padding:10px}.layout{display:block}aside{display:flex;overflow:auto;gap:5px;border-right:0}aside button{width:auto;white-space:nowrap;margin:0}main{padding:12px}.tools{padding:8px}nav{padding:4px}nav button{font-size:13px}th,td{padding:6px;font-size:12px}footer{position:static}}@media print{header,nav,aside,.tools,footer,.noprint{display:none!important}.layout{display:block}main{padding:0}}
+.quickmap{position:relative;min-height:390px;display:grid;grid-template-columns:repeat(4,minmax(80px,1fr));grid-template-rows:repeat(3,110px);gap:20px 10px;align-items:center;padding:18px 8px;background:#fff;border:1px solid #d5d5b2}.quickmap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.quickmap .tile{position:relative;z-index:1;min-height:94px;border:3px solid #2045b1;background:#cbe3f8;border-radius:12px;padding:8px;cursor:pointer}.quickmap .tile.unknown{border-color:#9aa8b2;background:#e8edf0}.quickmap .tile b{font-size:18px}.quickmap .tile small{font-size:11px}.quickmap .tile.sel{outline:3px solid #d4ae22}.qfooter{border:1px solid #d5d5b2;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}.qfooter button{border:2px solid #c7a330;background:#fff9d9}.quickmap .tile:nth-of-type(3){grid-column:4}.quickmap .tile:nth-of-type(4){grid-column:1}.quickmap .tile:nth-of-type(7){grid-column:1}.quickmap .tile:nth-of-type(10){grid-column:4}footer{background:#151515}nav button{border-radius:0}header h1{font-style:italic;font-size:20px}.compact{font-size:13px}.rawinput{width:100%;height:110px;font:14px monospace} @media(max-width:680px){.quickmap{grid-template-columns:repeat(2,minmax(100px,1fr));grid-template-rows:auto;gap:8px;min-height:auto}.quickmap .tile:nth-of-type(n){grid-column:auto}.quickmap svg{opacity:.55}.qfooter{flex-wrap:wrap}}</style></head><body><header><div><h1>CT Werkstatt <small>0.9.1</small></h1><small>VFR 1200 X Crosstourer · DCT · Modellprofil 2019</small></div><span class="badge" id="mode">OFFLINE</span></header><nav id="groups"></nav><div class="tools"><button id="connect" class="primary">Verbinden …</button><button id="disconnect">Trennen</button><button id="demo">Demo starten</button><button id="read">Standard-OBD lesen</button><button id="report">Bericht</button></div><div class="layout"><aside id="menu"></aside><main id="content"></main></div><footer id="status">Nicht verbunden · unabhängiger Prototyp · keine Fahrzeugfreigabe</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const groups={'Diagnose & Messung':['Quick Doctor','Fehlercodes / DTC','Datenliste','Datenkurve','Freeze Data','Fahrtenschreiber','DCT / ABS Werkstattakte'],'Wartung':['ECU Reset','DCT Initialisierung','Stellgliedtest','ECU Update / Flash','Firmware-Vergleich','Flash-Bibliothek'],'Steuergeräte-Info':['Steuergeräte','Verbindung / Log','Honda K-Line','K-Line Analyse','Fahrzeugakte','Quellen & Freigaben','Diagnosebericht']};
+const specs=[['Drehzahl',12,2,a=>(a[0]*256+a[1])/4,'U/min'],['Kühlmittel',5,1,a=>a[0]-40,'°C'],['Ansaugluft',15,1,a=>a[0]-40,'°C'],['Drosselklappe',17,1,a=>a[0]*100/255,'%'],['Saugrohrdruck',11,1,a=>a[0],'kPa'],['Zündwinkel',14,1,a=>a[0]/2-64,'°'],['Motorlast',4,1,a=>a[0]*100/255,'%'],['Geschwindigkeit',13,1,a=>a[0],'km/h'],['Kraftstoffkorrektur kurz B1',6,1,a=>(a[0]-128)*100/128,'%'],['Kraftstoffkorrektur lang B1',7,1,a=>(a[0]-128)*100/128,'%'],['Luftmasse',16,2,a=>(a[0]*256+a[1])/100,'g/s'],['Motorlaufzeit',31,2,a=>a[0]*256+a[1],'s']];
+const profiles=[['0000fff0-0000-1000-8000-00805f9b34fb','0000fff1-0000-1000-8000-00805f9b34fb','0000fff2-0000-1000-8000-00805f9b34fb'],['0000ffe0-0000-1000-8000-00805f9b34fb','0000ffe1-0000-1000-8000-00805f9b34fb','0000ffe1-0000-1000-8000-00805f9b34fb'],['000018f0-0000-1000-8000-00805f9b34fb','00002af0-0000-1000-8000-00805f9b34fb','00002af1-0000-1000-8000-00805f9b34fb'],['e7810a71-73ae-499d-8c15-faa9aef0c3f2',null,null]];
+function payload(response,signature,n){const lines=response.split(/[\r\n>]+/).map(x=>x.replace(/\s/g,'').toUpperCase()).filter(x=>x.startsWith(signature)&&x.length===signature.length+n*2&&/^[0-9A-F]+$/.test(x));return lines.length===1?lines[0].slice(signature.length).match(/../g).map(x=>parseInt(x,16)):null;}
+function decodeDTC(response){const lines=response.split(/[\r\n>]+/).map(x=>x.replace(/\s/g,'').toUpperCase()).filter(x=>/^43(?:[0-9A-F]{4})*$/.test(x));if(lines.length!==1)return null;return (lines[0].slice(2).match(/.{4}/g)||[]).filter(x=>x!=='0000').map(x=>{const a=parseInt(x.slice(0,2),16);return 'PCBU'[a>>6]+((a>>4)&3).toString()+x.slice(1);});}
+let freeze=null,freezeStatus='Noch nicht gelesen',pollTimer=null,liveMask=0,selectedMetric='Drehzahl',hold=false,rawResult='',rawInput='';
+let mode='offline',busy=false,values={},codes=null,history=[],logs=[],group=Object.keys(groups)[0],page='Quick Doctor',status='Nicht verbunden',device=null,rx=null,tx=null,pending=null,demoTimer=null,gen=0,adapter='',ecu=false,record=false,fw='',devices=[];
+const native=!!window.webkit?.messageHandlers?.ble;
+function log(s){logs.push(new Date().toLocaleTimeString()+' '+s);if(logs.length>300)logs.shift();}
+function state(s){status=s;log(s);render();}
+function rowData(){return [...specs.map(x=>[x[0],values[x[0]],x[4]]),['Adapterspannung',values.Adapterspannung,'V']];}
+function val(x){return x==null?'—':typeof x==='number'?x.toLocaleString('de-DE',{maximumFractionDigits:1}):x;}
+function table(rows,heads){return '<table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+function draw(){const c=$('chart');if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#d5dee5';for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,i*40);ctx.lineTo(c.width,i*40);ctx.stroke()}const arr=history.map(x=>x[selectedMetric]).filter(Number.isFinite);if(arr.length<2)return;const min=Math.min(0,...arr),max=Math.max(min+1,...arr);ctx.strokeStyle='#185687';ctx.lineWidth=2;ctx.beginPath();arr.forEach((v,i)=>{const x=i*c.width/(arr.length-1),y=195-(v-min)/(max-min)*180;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();}
+function render(){ $('mode').textContent=mode==='demo'?'DEMO – SIMULATION':mode==='kline'?(ecu?'HONDA K-LINE':'K-LINE ADAPTER'):mode==='linked'?(ecu?'STANDARD-OBD':'ELM-ADAPTER ('+(link?.type||'BLE')+')'):'OFFLINE';$('status').textContent=status+' · '+(mode==='demo'?'Keine realen Messdaten':mode==='kline'?'Honda K-Line nur lesend, Zuordnung unbestätigt':'Keine Honda-spezifische Fahrzeugfreigabe');$('connect').disabled=false;$('disconnect').disabled=mode==='offline'&&!busy;$('demo').disabled=busy||mode!=='offline';$('read').disabled=busy||mode!=='linked';$('groups').innerHTML=Object.keys(groups).map((g,i)=>`<button class="${g===group?'active':''}" data-group="${i}">${esc(g)}</button>`).join('');$('menu').innerHTML=groups[group].map((p,i)=>`<button class="${p===page?'active':''}" data-page="${i}">${esc(p)}</button>`).join('');let html=`<h2>${esc(page)}</h2><div class="notice">${mode==='demo'?'DEMO: alle dargestellten Fahrzeugdaten sind erfunden.':(page==='Honda K-Line'||mode==='kline')?'Honda K-Line: nur Leseabfragen; Datenzuordnung für den Crosstourer unbestätigt. Nur im Stand verwenden.':'Entwicklungsstand: Standard-OBD lesend und bedingt löschend; keine bestätigte Crosstourer-Kommunikation. Im Stand verwenden.'}</div>`;
+if(page==='Quick Doctor'){
+const items=[['Saugrohrdruck','kPa'],['Ansaugluft','°C'],['Adapterspannung','V'],['Drosselklappe','%'],['Motorlast','%'],['Geschwindigkeit','km/h'],['Drehzahl','U/min'],['Kraftstoffkorrektur kurz B1','%'],['Zündwinkel','°'],['Kühlmittel','°C']];
+const units=Object.fromEntries(items);html+='<div class="row"><button data-action="hold">'+(hold?'Anzeige fortsetzen':'Anzeige halten')+'</button><span class="compact">Keine modellspezifischen Sollwerte. Grau = nicht verfügbar.</span></div><div class="quickmap"><svg viewBox="0 0 900 390" aria-hidden="true"><g fill="#dce0e3" stroke="#dce0e3" stroke-width="12"><circle cx="180" cy="285" r="78" fill="none" stroke-width="27"/><circle cx="730" cy="285" r="78" fill="none" stroke-width="27"/><path d="M180 285 L330 170 480 185 600 270 730 285 625 130 568 102 530 64 607 50 662 75 699 126 643 137 730 285 530 270 405 300 320 280 180 285Z"/><path d="M324 177 L220 132 95 120 93 148 245 192 320 205Z"/><path d="M320 168 Q400 85 510 105 L575 145 480 187Z"/><circle cx="442" cy="257" r="43" fill="#fff" stroke-width="5"/></g></svg>'+items.map(([n,u])=>`<button class="tile ${values[n]==null?'unknown':''} ${selectedMetric===n?'sel':''}" data-metric="${esc(n)}"><small>${n==='Adapterspannung'?'ADAPTER':'PGM-FI'}</small><small>${esc(n)}</small><b>${esc(val(values[n]))} <small>${esc(u)}</small></b></button>`).join('')+'</div><div class="qfooter"><button data-action="list">Listenansicht</button><span><b>'+esc(selectedMetric)+'</b> · '+esc(val(values[selectedMetric]))+' '+esc(units[selectedMetric]||'')+'</span><button data-action="report">Bericht</button></div>';
+}
+else if(page==='Datenliste')html+=table(rowData().map(([n,v,u])=>[n,val(v),u,mode==='demo'?'Simuliert':v==null?'Nicht gelesen':'Standard-OBD / Adapter']),['Parameter','Wert','Einheit','Quelle']);
+else if(page==='Datenkurve'||page==='Fahrtenschreiber'){html+='<p>Fortlaufende Aufzeichnung nach bestätigter Standard-OBD-Verbindung. Nur im Stand; keine Honda-spezifischen Werte.</p><label>Kurve: <select id="graphMetric">'+[...specs.map(x=>x[0]),'Adapterspannung'].map(x=>'<option '+(x===selectedMetric?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label><canvas id="chart" width="800" height="220"></canvas><div class="row"><button data-action="record">'+(record?'Aufzeichnung stoppen':'Aufzeichnung starten')+'</button><button data-action="csv">CSV exportieren</button><span>'+history.length+' Datensätze</span></div>';}
+else if(page==='Fehlercodes / DTC'){html+=`<button data-action="dtc" ${busy||mode!=='linked'||!ecu?'disabled':''}>Standard-DTC lesen</button> <button data-action="prepareClear" ${busy||mode!=='linked'||!ecu||record||!codes?.length?'disabled':''}>Standard-Fehler löschen …</button> ${clearUI()}<p>${codes===null?'Keine bestätigte Antwort.':codes.length?'Standard-DTC:':'Standard-Antwort: keine gespeicherten Codes (kein Honda-Gesamtscan).'}</p>`+table((codes||[]).map(x=>[x,mode==='demo'?'Simuliert':(dtcNames[x]||'Standard-Code; Honda-Zuordnung offen')]),['Code','Status']);}
+else if(page==='DCT / ABS Werkstattakte')html+=systemUI();
+else if(page==='Freeze Data')html+=`<p>Standard-OBD Fehlerumgebungsdaten (Frame 00). Honda-spezifische Daten nicht unterstützt.</p><button data-action="freeze" ${busy||mode!=='linked'||!ecu?'disabled':''}>Standard-Freeze Data lesen</button><p>${esc(freezeStatus)}</p>`+table(freeze?Object.entries(freeze).map(([k,v])=>[k,val(v)]):[],['Parameter','Wert']);
+else if(page==='K-Line Analyse')html+='<p>Offline-Analyse einer Hex-Zeile je Honda-K-Line-Frame. Das Referenzbeispiel enthält zuerst die veröffentlichte Zeile (Prüfsumme fehlerhaft) und dann eine synthetisch korrigierte Testzeile. Fremdmodell-Tabelle 0x10 wird als Rohbyte-Forschung ausgewertet, nicht als Messwert deiner Crosstourer. Kein Senden.</p><label>Logdatei (Text/Hex, maximal 1 MiB) <input type="file" id="rawFile" accept=".txt,.log,.hex"></label><textarea id="rawInput" class="rawinput" placeholder="02 04 00 FA">'+esc(rawInput)+'</textarea><div class="row"><button data-action="parseRaw">Frames prüfen</button><button data-action="rawExample">Beispiel laden</button><button data-action="referenceExample">CBR600RR-Referenz laden</button><button data-action="exportRaw">Analyse exportieren</button></div><pre>'+esc(rawResult||'Keine Analyse')+'</pre>';
+else if(page==='ECU Update / Flash'){html+='<div class="panel"><b>Firmware-Datei lokal prüfen</b><p>Nur Dateigröße und SHA-256. Kein Nachweis der Echtheit oder Kompatibilität, keine Übertragung zum Motorrad.</p><input type="file" id="firmware" accept=".bin,.hex,.mot,.s19,.srec,.rwd,.dat,.zip"><pre id="fw">'+esc(fw||'Keine Datei ausgewählt')+'</pre></div><p>Voraussetzungen für eine spätere Freigabe: gesicherte ECU-ID, autorisiertes Update, Signatur-/Kompatibilitätsprüfung, stabile Spannungsversorgung, validiertes Programmierprotokoll und Wiederherstellung.</p><button disabled>ECU flashen – nicht freigegeben</button>';}
+else if(['ECU Reset','DCT Initialisierung','Stellgliedtest'].includes(page))html+='<p>Diese Funktion erfordert ein validiertes Honda-Protokoll sowie modellabhängige Sicherheitsbedingungen. Es werden keine Befehle gesendet.</p><button disabled>Ausführen – gesperrt</button>';
+else if(page==='Fahrzeugakte')html+=vehicleUI();
+else if(page==='Quellen & Freigaben')html+=sourceUI();
+else if(page==='Firmware-Vergleich')html+=firmwareUI();
+else if(page==='Steuergeräte')html+=identityUI();
+else if(page==='Flash-Bibliothek')html+=vaultUI();
+else if(page==='Verbindung / Log')html+=connectionUI();
+else if(page==='Honda K-Line')html+=klineUI();
+else if(page==='Diagnosebericht')html+='<p>Modellprofil: VFR 1200 X DCT (2019), nicht automatisch identifiziert.</p><p>Quelle: '+esc(mode)+' · '+esc(status)+'</p>'+table(rowData().map(([n,v,u])=>[n,val(v),u]),['Messwert','Wert','Einheit'])+'<p>Fehlercodes: '+esc(codes===null?'Nicht geprüft':codes.join(', ')||'Keine in Standard-Antwort')+'</p><button class="noprint" data-action="export">Bericht als Text</button> <button class="noprint" data-action="print">Drucken</button>';
+$('content').innerHTML=html;draw();}
+function navTo(p){clearOpen=false;group=Object.keys(groups).find(g=>groups[g].includes(p));page=p;render();}
+function failPending(s){if(pending){clearTimeout(pending.timer);pending.reject(Error(s));pending=null;}}
+function incoming(s){if(!pending)return;pending.buffer+=s;if(pending.buffer.length>12000){failPending('Antwort zu lang');return}if(pending.buffer.includes('>')){let p=pending;pending=null;clearTimeout(p.timer);p.resolve(p.buffer.split('>')[0]);}}
+function nativeSend(action,extra={}){window.webkit.messageHandlers.ble.postMessage({action,...extra});}
+window.ctNative=(type,data)=>{if(type==='devices'){devices=data;render()}else if(type==='ready'){adapter=data;mode='linked';busy=false;state('BLE verbunden – Adapter noch nicht geprüft');identify(gen)}else if(type==='data'){incoming(data)}else if(type==='error'||type==='disconnected'){if(mode!=='demo')reset(String(data),false)}};
+function reset(s='Getrennt',send=true){identity=null;identityMsg='';clearPermit=false;clearOpen=false;gen++;clearInterval(demoTimer);demoTimer=null;clearTimeout(pollTimer);pollTimer=null;freeze=null;freezeStatus='Noch nicht gelesen';liveMask=0;hold=false;failPending(s);const old=device,oldLink=link;link=null;userClose=send;klReset();device=null;rx=null;tx=null;if(oldLink)oldLink.close().catch(()=>{});mode='offline';busy=false;ecu=false;values={};codes=null;history=[];record=false;adapter='';devices=[];if(send&&native)nativeSend('disconnect');if(old?.gatt?.connected)old.gatt.disconnect();state(s);}
+async function connect(){if(busy||mode!=='offline')return;busy=true;const g=++gen;navTo('Verbindung / Log');state('Bluetooth-Gerät auswählen …');try{if(native){nativeSend('scan');return}if(!navigator.bluetooth)throw Error('Web Bluetooth nicht verfügbar. Windows: Edge/Chrome über localhost; iPhone: native App.');const chosen=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});if(g!==gen)return;device=chosen;chosen.addEventListener('gattserverdisconnected',()=>{if(device===chosen)reset('Bluetooth-Verbindung beendet',false)});const server=await chosen.gatt.connect();if(g!==gen){server.disconnect();return}for(const [sid,rid,tid] of profiles){try{const svc=await server.getPrimaryService(sid);const chars=await svc.getCharacteristics();const r=rid?chars.find(c=>c.uuid===rid):chars.find(c=>c.properties.notify||c.properties.indicate);const t=tid?chars.find(c=>c.uuid===tid):chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);if(!r||!t||!(r.properties.notify||r.properties.indicate)||!(t.properties.write||t.properties.writeWithoutResponse))continue;await r.startNotifications();if(g!==gen)return;rx=r;tx=t;rx.addEventListener('characteristicvaluechanged',e=>{if(g===gen)incoming(new TextDecoder().decode(e.target.value))});break}catch(e){log('Profil '+sid.slice(0,8)+': '+e.message)}}if(!tx)throw Error('Kein unterstütztes BLE-Serienprofil gefunden');adapter=chosen.name||'BLE-Gerät';mode='linked';busy=false;state('BLE verbunden – Adapter noch nicht geprüft');await identify(g)}catch(e){if(g===gen)reset(e.message)}}
+const allowed=new Set(['ATI','ATRV','ATE0','ATL0','ATS1','ATH0','ATSP0','0100','0900','0902','0904','0906','090A','03','04','020000','020200',...specs.flatMap(s=>{const h=s[1].toString(16).padStart(2,'0').toUpperCase();return ['01'+h,'02'+h+'00']})]);
+async function command(cmd,ms=5000){if(mode!=='linked'||pending||!allowed.has(cmd)||(cmd==='04'&&!clearPermit))throw Error('Befehl nicht zugelassen oder Verbindung belegt');if(cmd==='04')clearPermit=false;log('> '+cmd);const result=new Promise((resolve,reject)=>{pending={resolve,reject,buffer:'',timer:setTimeout(()=>failPending('Zeitüberschreitung: '+cmd),ms)}});try{if(native)nativeSend('write',{cmd});else{if(!link)throw Error('Keine Verbindung');link.write(new TextEncoder().encode(cmd+'\r')).catch(e=>failPending(e.message));}const r=await result;log('< '+r.trim());return r;}catch(e){failPending(e.message);throw e;}}
+async function identify(g){busy=true;render();try{const id=await command('ATI');if(!/ELM|STN|OBDLINK|VLINK/i.test(id))throw Error('Keine bekannte ELM/STN-Adapterkennung');adapter+=' / '+id.trim().replace(/\s+/g,' ');const v=await command('ATRV');const m=v.match(/(\d+(?:\.\d+)?)\s*V/i);if(m)values.Adapterspannung=Number(m[1]);if(g===gen)state('Adapter antwortet – ECU noch nicht geprüft')}catch(e){if(g===gen)reset(e.message)}finally{if(g===gen){busy=false;render()}}}
+async function read(){if(busy||mode!=='linked')return;const g=gen;busy=true;ecu=false;codes=null;values={Adapterspannung:values.Adapterspannung};state('Standard-OBD-Protokoll prüfen …');try{for(const c of ['ATE0','ATL0','ATS1','ATH0','ATSP0']){const r=await command(c);if(!r.split(/[\r\n]+/).some(s=>s.trim()==='OK'))throw Error('Adapter akzeptiert '+c+' nicht')}const caps=payload(await command('0100',25000),'4100',4);if(!caps)throw Error('Keine eindeutige Standard-OBD-Antwort; Honda-Protokoll erforderlich');ecu=true;const mask=liveMask=caps.reduce((a,b)=>(a*256+b)>>>0,0);for(const [name,pid,n,decode] of specs){if(!(mask&(1<<(32-pid))))continue;const hex=pid.toString(16).padStart(2,'0').toUpperCase();const a=payload(await command('01'+hex),'41'+hex,n);if(a)values[name]=decode(a)}if(record)sample();state('Standard-OBD gelesen – Honda-Systeme nicht geprüft')}catch(e){if(g===gen){ecu=false;values={Adapterspannung:values.Adapterspannung};state(e.message);if(/Zeitüberschreitung/.test(e.message))reset(e.message)}}finally{if(g===gen){busy=false;render();schedulePoll()}}}
+async function readFreeze(){if(busy||!ecu||mode!=='linked')return;busy=true;const g=gen;freeze=null;freezeStatus='Lese Standard-Frame 00 …';render();try{const caps=payload(await command('020000',10000),'420000',4);if(!caps){freezeStatus='Keine eindeutige Standard-Freeze-Data-Antwort';return}const mask=caps.reduce((a,b)=>(a*256+b)>>>0,0);const result={};if(mask&(1<<30)){const a=payload(await command('020200'),'420200',2);if(a){if(a.every(x=>x===0)){freezeStatus='Kein gespeicherter Freeze-Frame (DTC 0000)';return}result['Auslösender DTC']=decodeDTC('43'+a.map(x=>x.toString(16).padStart(2,'0')).join(''))?.[0]||'Unbekannt'}}for(const [name,pid,n,decode,unit] of specs){if(!(mask&(1<<(32-pid))))continue;const hex=pid.toString(16).padStart(2,'0').toUpperCase();const a=payload(await command('02'+hex+'00'),'42'+hex+'00',n);if(a)result[name]=val(decode(a))+' '+unit}if(g===gen){freeze=result;freezeStatus='Standard-Frame 00 gelesen; Honda-Zuordnung nicht verifiziert'}}catch(e){if(g===gen){freezeStatus=e.message;if(/Zeitüberschreitung/.test(e.message))reset(e.message)}}finally{if(g===gen){busy=false;render()}}}
+function schedulePoll(){clearTimeout(pollTimer);pollTimer=null;if(!record||mode!=='linked'||!ecu)return;pollTimer=setTimeout(poll,1200)}
+async function poll(){if(!record||mode!=='linked'||!ecu)return;if(busy){schedulePoll();return}const g=gen;busy=true;try{const next={Adapterspannung:values.Adapterspannung};for(const [name,pid,n,decode] of specs){if(!record||g!==gen)break;if(!(liveMask&(1<<(32-pid))))continue;const h=pid.toString(16).padStart(2,'0').toUpperCase();const a=payload(await command('01'+h),'41'+h,n);if(a)next[name]=decode(a)}if(g===gen&&record){if(Object.keys(next).length<=1)throw Error('Keine gültigen Live-Messwerte');values=next;sample();if(!hold&&!['Fahrzeugakte','K-Line Analyse','Firmware-Vergleich','DCT / ABS Werkstattakte','Verbindung / Log','Honda K-Line'].includes(page))render()}}catch(e){if(g===gen){record=false;reset('Aufzeichnung beendet: '+e.message)}}finally{if(g===gen){busy=false;if(!hold&&!['Fahrzeugakte','K-Line Analyse','Firmware-Vergleich','DCT / ABS Werkstattakte','Verbindung / Log','Honda K-Line'].includes(page))render();schedulePoll()}}}
+function parseFrames(input){return input.trim().split(/\n/).filter(x=>x.trim()).slice(0,200).map((line,i)=>{const h=line.replace(/\s/g,'');if(!/^(?:[0-9a-f]{2}){4,255}$/i.test(h))return `${i+1}: Ungültiges Hexformat`;const a=h.match(/../g).map(x=>parseInt(x,16));const fmt=n=>n.toString(16).padStart(2,'0').toUpperCase();const ok=a.length===a[1]&&a.reduce((x,y)=>x+y,0)%256===0;return `${i+1}: ${ok?'Rahmen formal gültig':'FEHLER: '+(a.length!==a[1]?'Länge ':'')+(a.reduce((x,y)=>x+y,0)%256!==0?'Prüfsumme':'')} | Adresse 0x${fmt(a[0])} | Typ 0x${fmt(a[2])} | Nutzdaten ${a.slice(3,-1).map(fmt).join(' ')||'—'}${ok?referenceDecode(a):''}`}).join('\n')||'Keine Frames'}
+async function dtc(){if(busy||!ecu||mode!=='linked')return;busy=true;render();const g=gen;try{codes=decodeDTC(await command('03',10000));state(codes===null?'DTC-Antwort nicht eindeutig dekodierbar':'Standard-DTC gelesen')}catch(e){if(g===gen)reset(e.message)}finally{if(g===gen){busy=false;render()}}}
+function sample(){history.push({time:new Date().toISOString(),mode,...values});if(history.length>5000)history.shift()}
+function demo(){reset('Demo gestartet');mode='demo';codes=['P0117'];let n=0;const tick=()=>{n++;values={'Drehzahl':1250+Math.round(140*Math.sin(n/3)),'Kühlmittel':Math.min(89,65+n/3),'Ansaugluft':23,'Drosselklappe':5.4,'Saugrohrdruck':42,'Zündwinkel':8,'Adapterspannung':13.9};if(record)sample();if(!hold&&!['Fahrzeugakte','K-Line Analyse','Firmware-Vergleich','DCT / ABS Werkstattakte','Verbindung / Log','Honda K-Line'].includes(page))render()};tick();demoTimer=setInterval(tick,1000);state('Demo aktiv – keine Verbindung zum Motorrad');}
+function save(name,data){if(native){nativeSend('share',{name,data});return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportReport(){save('CT_Diagnose.txt',['CT Werkstatt 0.9.1',new Date().toISOString(),'Quelle: '+mode,'Manuelle Fahrzeugakte: '+JSON.stringify(vehicle),'Modellprofil: VFR1200X DCT 2019 (nicht automatisch erkannt)',status,...rowData().map(([n,v,u])=>n+': '+val(v)+' '+u),'DTC: '+(codes===null?'nicht geprüft':codes.join(', ')||'keine Standard-Codes'),'Keine Honda-Fahrzeugfreigabe'].join('\n'))}
+$('connect').onclick=connect;$('disconnect').onclick=()=>reset();$('demo').onclick=demo;$('read').onclick=read;$('report').onclick=()=>navTo('Diagnosebericht');$('groups').onclick=e=>{if(e.target.dataset.group!==undefined){clearOpen=false;group=Object.keys(groups)[Number(e.target.dataset.group)];page=groups[group][0];render()}};$('menu').onclick=e=>{if(e.target.dataset.page!==undefined){clearOpen=false;page=groups[group][Number(e.target.dataset.page)];render()}};
+$('content').addEventListener('click',e=>{const a=e.target.dataset.action;if(e.target.dataset.device!==undefined){const d=devices[Number(e.target.dataset.device)];if(d)nativeSend('select',{id:d.id});return}if(a==='list')navTo('Datenliste');if(a==='report')navTo('Diagnosebericht');if(a==='dtc')dtc();if(a==='prepareClear'){clearOpen=true;render()}if(a==='cancelClear'){clearOpen=false;render()}if(a==='confirmClear')clearDTC();if(a==='saveSystems')saveSystems();if(a==='exportSystems')save('CT_Systemakte.json',JSON.stringify(systemNotes,null,2));if(a==='exportClear')save('CT_Loeschprotokoll.txt',clearLog);if(a==='freeze')readFreeze();if(e.target.closest('[data-metric]')){selectedMetric=e.target.closest('[data-metric]').dataset.metric;render()}if(a==='hold'){hold=!hold;render()}if(a==='rawExample'){rawInput='02 04 00 FA\n02 04 00 FB';rawResult='';render()}if(a==='referenceExample'){rawInput=refFrame;rawResult='';render()}if(a==='exportRaw')save('CT_KLine_Analyse.txt',rawInput+'\n\n'+rawResult);if(a==='saveVehicle')storeVehicle();if(a==='exportVehicle')save('CT_Fahrzeugakte.json',JSON.stringify(vehicle,null,2));if(a==='parseRaw'){rawInput=$('rawInput').value;rawResult=parseFrames(rawInput);render()}if(a==='record'){if(mode==='offline'||(mode==='linked'&&!ecu)){state('Zuerst Standard-OBD erfolgreich lesen oder Demo starten');return}record=!record;if(record){sample();schedulePoll()}else{clearTimeout(pollTimer);pollTimer=null}render()}if(a==='csv'){const keys=['time','mode',...specs.map(s=>s[0]),'Adapterspannung'];save('CT_Messwerte.csv',[keys.join(';'),...history.map(r=>keys.map(k=>r[k]??'').join(';'))].join('\n'))}if(a==='log')save('CT_Log.txt',logs.join('\n'));if(a==='export')exportReport();if(a==='print'){if(native)exportReport();else window.print()}});
+$('content').addEventListener('change',async e=>{if(e.target.id==='graphMetric'){selectedMetric=e.target.value;draw();return}if(e.target.id==='rawFile'){const f=e.target.files[0];if(f){if(f.size>1048576){rawResult='Datei zu groß';render();return}rawInput=await f.text();rawResult=parseFrames(rawInput);render()}return}if(e.target.id==='fwA'||e.target.id==='fwB'){await inspectFirmware(e.target.id,e.target.files[0]);return}if(e.target.id!=='firmware')return;const f=e.target.files[0];if(!f)return;fw=f.name+'\n'+f.size+' Bytes\n';try{if(f.size>64*1024*1024)throw Error('Datei größer als 64 MiB');const hash=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());fw+='SHA-256: '+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')}catch(err){fw+='Hash nicht ermittelt: '+err.message}fw+='\nKeine Kompatibilitätsprüfung. Flash gesperrt.';render()});
+
+const dtcNames={P0105:'Saugrohrdruck / barometrischer Druck – Stromkreis',P0110:'Ansauglufttemperatur – Stromkreis',P0115:'Kühlmitteltemperatur – Stromkreis',P0117:'Kühlmitteltemperatur – Eingangssignal niedrig',P0118:'Kühlmitteltemperatur – Eingangssignal hoch',P0120:'Drosselklappen-/Pedalstellung A – Stromkreis',P0130:'Lambdasonde Bank 1 Sensor 1 – Stromkreis',P0300:'Zufällige/mehrfache Verbrennungsaussetzer',P0335:'Kurbelwellensensor A – Stromkreis'};
+const refs=[
+['Honda Global, Japan','MCS-Funktionen und Systemumfang','https://global.honda/en/motorcycle-aftersales/plusone/202506.html','Offizielle Funktionsliste; keine Befehlsdatenbank.'],
+['Honda MaRIS, Europa','MCS und ECU-Updates','https://www.techinfo.honda-eu.com/de/motorcycle/diagnose-spezialwerkzeuge','Pass-Thru ISO 22900-2, Bosch MTS 6513; keine Programmierfreigabe in CT.'],
+['Honda News, Europa','VFR1200X 2017 Modellfamilie','https://hondanews.eu/eu/en/motorcycles/media/pressreleases/83631/17ym-honda-vfr1200x-crosstourer','Euro 4 seit 2016, DCT mit drei S-Stufen. Konkretes Modelljahr manuell bestätigen.'],
+['Woolich Racing UK','Crosstourer ECU-Flashing','https://www.woolichracing.co.uk/products/honda/vfr1200x-crosstourer/honda-vfr1200x-crosstourer-ecu-flashing.aspx','Modellliste 2012–2018; 2019 nicht nachgewiesen.'],
+['OBDSTAR, China','MS50 Diagnosesystem','https://www.obdstar.com/Products_271.html','Herstellerfunktionen; 2019-DCT/ABS-Abdeckung nicht bestätigt.'],
+['Honda K-Line KWP2000','K-Line Rahmen und Tabelle 0x10','https://github.com/andreibaw/Honda_K-Line_KWP2000','CBR600RR 2005, GPL-3.0; nur dokumentiertes Rahmenbeispiel, kein kopierter Programmcode.'],
+['Honda Motorcycle ECU Tools','K-Line Hardware / CRF250L','https://github.com/sophienyaa/Honda-Motorcycle-ECU-Tools','Fremdmodell, MIT; keine bestätigte 2019-Crosstourer-Belegung.'],
+['Honda Motorcycle ECU Suite','Diagnose und ECU-Forschung','https://github.com/WiseNoodle/honda-moto-ecu-suite','GPL-3.0; VFR1200F 2010 ist nicht VFR1200X 2019; Flash-Schreiben laut Projekt derzeit defekt.'],
+['Tanakon Ketsakron, Thailand','K-Line / Smartphone Projekt','https://github.com/TanakonKetsakron/Motorcycle-ECU-Diagnostic-Monitoring-System','Implementierungsquellcode privat, nicht integriert.'],
+['HealTech','OBD-H01','https://www.healtech-electronics.com/products/obd/','USB-System; kein Bluetooth-Adapter.'],
+['MCU Innovations','Fahrzeug-Protokollkatalog','https://www.mcuinnovations.com/vehicles/protocols/','Crosstourer 2012–2018 K-Line PGM-FI; 2019 nicht gelistet.'],
+['Service Manual Warehouse','VFR1200XD 2019 Werkstatthandbuch','https://servicemanualwarehouse.com/honda-2019-vfr1200xd-service-manual/','Kaufangebot; Inhalt liegt nicht vor.'],
+['iCarsoft','MT V6 Honda','https://icarsoft-shop.de/produkt/icarsoft-mt-v6-fuer-honda/','VFR1200XD in Modellliste, DCT und ABS in allgemeiner Systemliste; keine Matrix für konkrete Variante und kein offenes Protokoll.'],
+['OBDSTAR China','Update Dezember 2021','https://www.obdstar.com/News_772.html','VFR1200XD in einer Blinkcode-Liste; kein Nachweis digitaler DCT- oder ABS-Unterstützung für 2019.'],
+['Snap-on','Standard-OBD Service 04','https://www.snapon.com/DiagnosticsManuals/SOLUS%20Legend_AU/Content/Common/OBD/OBDII%20Service%20Modes.htm','Löscht emissionsbezogene Diagnosedaten inklusive Freeze Frame und Monitorstatus. Keine Honda-spezifische Freigabe.'],
+['Crossrunner & Crosstourer Forum','DCT-Initialisierung','https://honda-crosstourer.de/forum/thread/5055-24-000-km-inspektion/?pageNo=4','Manueller Ansatz aus Nutzerberichten; exakte Modellfreigabe und Diagnosebefehle fehlen.'],
+['OBD-DATA','Standard-PID-Referenz','https://obd-data.com/pids/','Generische SAE-Messwerte, keine Honda-spezifische Freigabe.']];
+const refFrame='02 16 71 10 2A 30 D4 87 2C 87 9F 3C E0 5D FF FF 8E 7A 12 0A 80 52\n02 16 71 10 2A 30 D4 87 2C 87 9F 3C E0 5D FF FF 8E 7A 12 0A 80 45';
+const fields=[['vin','FIN / VIN'],['modelYear','Modelljahr laut Fahrzeugunterlagen'],['registration','Erstzulassung'],['ecu','PGM-FI Teilenummer / Software-ID'],['dct','DCT Teilenummer / Software-ID'],['abs','ABS Teilenummer / Software-ID'],['adapter','Adapter / Firmware'],['notes','Werkstattnotizen']];
+let vehicle={};try{const old=JSON.parse(localStorage.getItem('ct05vehicle')||'{}');if(old&&typeof old==='object')for(const [k] of fields)if(typeof old[k]==='string')vehicle[k]=old[k].slice(0,1000)}catch(e){}
+function vehicleUI(){return '<p>Manuell erfasste Fahrzeugdaten. Die Erstzulassung 2019 ist nicht zwingend das Modelljahr. Keine automatische ECU-Identifikation. Daten bleiben im lokalen Browserprofil, sofern Speicherung unterstützt wird.</p>'+fields.map(([k,n])=>'<p><label>'+esc(n)+'<br><input id="veh_'+k+'" maxlength="1000" value="'+esc(vehicle[k]||'')+'"></label></p>').join('')+'<button data-action="saveVehicle">Akte speichern</button> <button data-action="exportVehicle">JSON exportieren</button><p id="vehicleStatus"></p>'}
+function storeVehicle(){for(const [k] of fields)vehicle[k]=$('veh_'+k).value.trim();try{localStorage.setItem('ct05vehicle',JSON.stringify(vehicle));$('vehicleStatus').textContent='Lokal gespeichert.'}catch(e){$('vehicleStatus').textContent='Nur für diese Sitzung gespeichert. JSON exportieren.'}}
+function sourceUI(){return '<p>Quellenstand: 13.12.2026. Nur öffentlich belegte Daten, kein Original-MCS-Code. Freigabestatus getrennt von Funktionsinventar.</p>'+table([['Quick Doctor / Datenliste / Kurve','Standard-OBD experimentell / Demo'],['DTC lesen / Freeze Data','Standard-OBD experimentell'],['DTC löschen','Standard-OBD Mode 04 experimentell; keine Honda-Freigabe'],['Reset / Stellgliedtest','Gesperrt'],['DCT / ABS','Kein validiertes Protokoll'],['ECU-Update','Dateiprüfung / Vergleich lokal, kein Schreiben'],['Bluetooth LE (ELM/STN)','Fünf Profile plus allgemeine Suche, 20-Byte-Pakete, 3 Wiederverbindungsversuche; physisch ungetestet'],['Bluetooth Classic / USB (ELM)','Web Serial (Windows Chrome/Edge); physisch ungetestet'],['WLAN-Adapter (ELM327)','Nur Windows-App: TCP über den Hauptprozess, nur private Adressen; physisch ungetestet'],['Honda K-Line USB','Aufwecken, Tabellen-Scan, Vergleich A/B, Live Tabelle 11 roh; nur lesend; physisch ungetestet'],['Honda K-Line CT-Bridge (ESP32, BLE)','Gleiche Funktionen über Bluetooth LE, Windows und iPhone; Brücke lässt nur Leseanfragen durch; physisch ungetestet'],['K-Line Analyse','Offline-Rahmenanalyse; Fremdmodellreferenz'] ],['Modul','Freigabestand'])+'<h3>Internationale Referenzen</h3>'+refs.map(([n,t,u,desc])=>'<div class="panel"><b>'+esc(n)+'</b><br>'+esc(t)+'<p>'+esc(desc)+'</p><small>'+esc(u)+'</small></div>').join('')}
+let firmwareFiles={};
+function firmwareUI(){const a=firmwareFiles.fwA,b=firmwareFiles.fwB;let summary='Zwei Dateien auswählen.';if(a&&b&&a.bytes&&b.bytes){let count=0,first=-1;for(let i=0;i<Math.min(a.bytes.length,b.bytes.length);i++){if(a.bytes[i]!==b.bytes[i]){count++;if(first<0)first=i}}count+=Math.abs(a.bytes.length-b.bytes.length);if(first<0&&a.bytes.length!==b.bytes.length)first=Math.min(a.bytes.length,b.bytes.length);summary=count===0?'Dateien bytegleich.':'Abweichende Bytes (inkl. Längendifferenz): '+count+'; erste Abweichung Offset 0x'+first.toString(16).toUpperCase();}return '<p>Offline-Dateivergleich, kein ECU-Zugriff. Gleichheit oder Hash bedeuten keine Herstellerfreigabe.</p>'+['fwA','fwB'].map((k,i)=>'<div class="panel"><label>Datei '+(i+1)+' <input type="file" id="'+k+'"></label><pre>'+esc(firmwareFiles[k]?.label||'Keine Datei')+'</pre></div>').join('')+'<pre>'+esc(summary)+'</pre><button disabled>Programmieren – gesperrt</button>'}
+async function inspectFirmware(k,f){if(!f)return;const entry={label:f.name+' · '+f.size+' Bytes'};firmwareFiles[k]=entry;try{if(f.size>16*1024*1024)throw Error('maximal 16 MiB');entry.bytes=new Uint8Array(await f.arrayBuffer());if(crypto.subtle){let h=await crypto.subtle.digest('SHA-256',entry.bytes);entry.label+='\nSHA-256: '+Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('')}else entry.label+='\nSHA-256: sicherer Browserkontext erforderlich'}catch(e){entry.label+='\n'+e.message}if(page==='Firmware-Vergleich')render()}
+function referenceDecode(a){if(a.length!==22||a[0]!==2||a[2]!==0x71||a[3]!==0x10)return '';const map=[[4,2,'Drehzahl'],[6,1,'TPS Spannung'],[7,1,'TPS Position'],[8,1,'ECT Spannung'],[9,1,'ECT Temperatur'],[10,1,'IAT Spannung'],[11,1,'IAT Temperatur'],[12,1,'MAP Spannung'],[13,1,'MAP Druck'],[16,1,'Batteriespannung'],[17,1,'Geschwindigkeit']];return '\n  CBR600RR-2005-Referenzlayout (KEINE Crosstourer-Zuordnung, Rohbytes): '+map.map(([i,n,k])=>k+'='+a.slice(i,i+n).map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ')).join(' | ')}
+
+
+let clearOpen=false, clearPermit=false, clearLog='';
+function clearUI(){return (clearOpen?`<div class="notice"><b>Nur Standard-OBD, kein Honda-Gesamtspeicher.</b><p>Das Löschen entfernt auch Fehlerumgebungsdaten und setzt abgasbezogene Prüfbereitschaft zurück. Es repariert keinen Fehler. Nicht vor einer Werkstattdiagnose löschen.</p><label><input id="clearConsent" type="checkbox"> Motorrad steht sicher, Zündung an, Motor aus, Fehlerursache behoben und Verlust der Diagnosedaten akzeptiert.</label><div class="row"><button data-action="confirmClear">Löschen ausdrücklich bestätigen</button><button data-action="cancelClear">Abbrechen</button></div></div>`:'')+(clearLog?'<pre>'+esc(clearLog)+'</pre><button data-action="exportClear">Löschprotokoll exportieren</button>':'')}
+async function clearDTC(){
+ if(!clearOpen||!$('clearConsent')?.checked||busy||record||mode!=='linked'||!ecu||!codes?.length)return;
+ const g=gen;clearOpen=false;busy=true;render();let sent=false;
+ try {
+  const rpm=payload(await command('010C'),'410C',2);
+  if(!rpm||rpm.some(x=>x!==0))throw Error('Abbruch: Motorstillstand nicht bestätigt.');
+  const before=decodeDTC(await command('03',10000));
+  if(!before?.length)throw Error('Abbruch: keine eindeutigen gespeicherten Standard-DTC.');
+  if(g!==gen)throw Error('Verbindung geändert');
+  clearLog=new Date().toISOString()+'\nVorher: '+before.join(', ')+'\nVorheriger Freeze-Frame (falls gelesen): '+JSON.stringify(freeze)+'\n';
+  clearPermit=true;sent=true;const r=await command('04',10000);
+  if(g!==gen)return;
+  codes=null;freeze=null;freezeStatus='Nach Löschversuch erneut lesen';
+  const lines=r.split(/[\r\n>]+/).map(x=>x.replace(/\s/g,'').toUpperCase()).filter(Boolean);
+  if(lines.length!==1||lines[0]!=='44')throw Error('Keine eindeutige Löschbestätigung; Ergebnis unbekannt. Nicht automatisch wiederholen.');
+  clearLog+='Standard-ECU bestätigte Mode 04.\n';
+  codes=decodeDTC(await command('03',10000));
+  clearLog+='Nachprüfung: '+(codes===null?'Keine eindeutige Antwort':codes.join(', ')||'Keine Standard-DTC gemeldet');
+  state('Standard-Löschbestätigung erhalten – Nachprüfung beachten');
+ }catch(e){if(g===gen){if(sent){codes=null;freeze=null;freezeStatus='Ergebnis unbekannt – erneut lesen'}clearLog+=(clearLog?'\n':'')+e.message;state(e.message)}}
+ finally{clearPermit=false;if(g===gen){busy=false;render()}}
+}
+const systemFields=[['dctCodes','DCT: Fehlercodes aus anderem Diagnosegerät'],['dctData','DCT: Messwerte / Anlernstatus'],['absCodes','ABS: Fehlercodes aus anderem Diagnosegerät'],['absData','ABS: Messwerte / Prüfprotokoll'],['tcsNotes','TCS: Beobachtungen / Fehlercodes']];
+let systemNotes={};try{const x=JSON.parse(localStorage.getItem('ct06systems')||'{}');for(const [k] of systemFields)if(typeof x[k]==='string')systemNotes[k]=x[k].slice(0,2000)}catch(e){}
+function systemUI(){return '<p>Manuelle Werkstattakte, kein ECU-Zugriff. DCT, ABS und TCS benötigen noch modellspezifische Befehlsdaten. Hier können Ergebnisse eines anderen Diagnosegeräts separat dokumentiert werden.</p>'+systemFields.map(([k,n])=>'<p><label>'+esc(n)+'<br><textarea class="rawinput" maxlength="2000" id="sys_'+k+'">'+esc(systemNotes[k]||'')+'</textarea></label></p>').join('')+'<button data-action="saveSystems">Einträge speichern</button> <button data-action="exportSystems">JSON exportieren</button><p id="systemsStatus"></p>'}
+function saveSystems(){for(const [k] of systemFields)systemNotes[k]=$('sys_'+k).value.trim();try{localStorage.setItem('ct06systems',JSON.stringify(systemNotes));$('systemsStatus').textContent='Lokal gespeichert.'}catch(e){$('systemsStatus').textContent='Nur für diese Sitzung gespeichert.'}}
+
+
+// V0.7 — read-only identity requests and local firmware archive. No flash writer.
+const partCatalog=[
+ ['Motor / PGM-FI','38770-MGH-H31','VFR1200XDH DCT, Katalogjahr 2018; auch XD G 2016','https://www.bike-parts-honda.com/honda-motorcycle/1200-MOTO/CROSSTOURER/2018/VFR1200XDH/Frame/SUB-HARNESS--IGNITION-COIL/97890/F_38_10/2/33317'],
+ ['Motor / PGM-FI','38770-MGH-JC1','2019 VFR1200XDAJ, Markt Russland (nicht automatisch EU)','https://www.pieces-honda.be/honda-moto/1200-MOTO/CROSSTOURER/2019/VFR1200XDAJ/Chassis/FAISCEAU-SECONDAIRE/98316/F_38_10/2/40003'],
+ ['ABS-Modulator','57110-MGH-641','2019 VFR1200XDAJ, Russland; auch 2018 VFR1200XDJ','https://www.pieces-honda.be/honda-moto/1200-MOTO/CROSSTOURER/2019/VFR1200XDAJ/Chassis/MODULATEUR-ABS/98316/F_5_20/2/40003'],
+ ['Kombiinstrument','37100-MGH-H31','2019 VFR1200XDAJ, Russland, komplette Baugruppe','https://www.pieces-honda.be/honda-moto/1200-MOTO/CROSSTOURER/2019/VFR1200XDAJ/Chassis/COMPTEUR/98316/F_02/2/40003'],
+ ...['641','D21','H21','JA1','N02','N12','V02'].map(x=>['Motor / PGM-FI','38770-MGH-'+x,'Carmo: Modellfamilie 2012–2019, Markt / DCT nicht einzeln bestätigt','https://carmoelectronics.be/index.php?cPath=3_3366_6246_6579&language=en&main_page=index'])];
+const flashSources=[
+ ['Honda MaRIS (EU/Japan)','Offizielle Update-Software / Bosch MTS 6513, ISO 22900-2; fahrzeugbezogene Verfügbarkeit offen.','https://www.techinfo.honda-eu.com/index.php/en/motorcycle/diagnostic-special-tools','Offizieller Bezugsweg, keine Datei'],
+ ['Piasini Engineering Japan','SC76 2016–2019 in der Remapping-Liste; kein unabhängiger Test für konkrete DCT-ECU.','https://piasiniengineering.jp/remapping_models/','Anbieterabdeckung'],
+ ['P3 Tuning UK','Anbieter beschreibt auf Prüfstand entwickelte und getestete VFR1200X-Basismaps; ECU-Version / 2019 DCT nicht nachgewiesen.','https://p3tuning-performanceparts.com/collections/honda-vfr1200f/products/honda-vfr1200x-crosstourer-ecu-base-flash-remapping-and-programming-1','Anbieter-Testbehauptung, keine Datei'],
+ ['Carmo Electronics NL/BE','SC70/SC76 2012–2019; neun Teilenummern einschließlich H31 und JC1; Flash-Dienstleistung.','https://carmoelectronics.be/index.php?cPath=3_3366_6246_6579&language=en&main_page=index','Anbieterabdeckung'],
+ ['Woolich Racing UK','Stock-BIN-Zugang und Programmierhardware 2012–2018; Kauf/Lizenz erforderlich.','https://www.woolichracing.co.uk/products/honda/vfr1200x-crosstourer/honda-vfr1200x-crosstourer-ecu-flashing.aspx','2019 nicht gelistet'],
+ ['HDiag Pro / BikeStudio (Asien)','DCT-Teilenummern D21 (2012–2013), N12 (2014–2015); kein 2019-Nachweis.','https://bikestudio.io/ecu/didukung-hdiag-pro?lang=en','Ältere DCT-Varianten'],
+ ['BitBox','Keihin-K-Line FullFlash lesen/schreiben laut Anbieter; exakte ECU-Freigabe offen.','https://www.bitsoftware.com/bitbox/catalog/52','Werkzeug, keine Datei']];
+let identity=null,identityMsg='',offlineId='',offlineIdResult='',vaultRows=[],vaultMessage='',vaultLoaded=false;
+const idFields=[['02','FIN/VIN',17],['04','Kalibrierungs-ID',16],['06','CVN',4],['0A','ECU-Name',20]];
+function parse09(raw,pid,size){
+ const lines=raw.split(/[\r\n>]+/).map(x=>x.replace(/\s/g,'').toUpperCase()).filter(Boolean);
+ if(!lines.length||!lines.every(x=>new RegExp('^49'+pid+'[0-9A-F]{2}(?:[0-9A-F]{2})+$').test(x)))return null;
+ const rows=lines.map(x=>x.match(/../g).map(b=>parseInt(b,16)));
+ let bytes,count;
+ if(rows.length===1){count=rows[0][2];bytes=rows[0].slice(3);if(!count||bytes.length!==count*size||(pid==='02'&&count!==1))return null;}
+ else {if(!rows.every((r,i)=>r[2]===i+1&&r.length===7))return null;bytes=rows.flatMap(r=>r.slice(3));if(pid==='02'){if(bytes.length!==20||bytes.slice(0,3).some(b=>b!==0))return null;bytes=bytes.slice(3);}if(bytes.length%size)return null;count=bytes.length/size;}
+ const data=[];for(let i=0;i<count;i++){const a=bytes.slice(i*size,(i+1)*size);if(pid==='06')data.push(a.map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(''));else {while(a.length&&[0,255,32].includes(a[a.length-1]))a.pop();if(!a.length||a.some(b=>b<32||b>126))return null;const t=String.fromCharCode(...a);if(pid==='02'&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(t))return null;data.push(t);}}return data;
+}
+async function readIdentity(){if(busy||mode!=='linked'||!ecu)return;busy=true;const g=gen;identity={time:new Date().toISOString(),kind:'Standard-OBD, Absender ohne Header nicht eindeutig',items:[],raw:{}};identityMsg='Standard-Service 09 wird gelesen …';render();try{const raw=await command('0900',10000);if(g!==gen)return;identity.raw['0900']=raw;const caps=payload(raw,'4900',4);if(!caps)throw Error('Kein eindeutiger Service-09-Support. Honda-spezifische Identifikation nötig.');const mask=caps.reduce((a,b)=>(a*256+b)>>>0,0);for(const [pid,label,size] of idFields){if(!(mask&(1<<(32-parseInt(pid,16))))){identity.items.push([label,'Nicht gemeldet']);continue;}const r=await command('09'+pid,10000);if(g!==gen)return;identity.raw['09'+pid]=r;const d=parse09(r,pid,size);identity.items.push([label,d?d.join(' / '):'Nicht eindeutig dekodierbar – Rohantwort gespeichert']);}identityMsg='Abfrage beendet. Kein vollständiger Steuergeräte-Scan; keine Hardware-Teilenummer garantiert.';}catch(e){if(g===gen)identityMsg=e.message;}finally{if(g===gen){busy=false;render();schedulePoll();}}}
+function parseHondaId(text){const clean=text.trim().replace(/\s/g,'');if(!/^(?:[0-9a-f]{2})+$/i.test(clean))return 'Ungültiges Hexformat';const a=clean.match(/../g).map(b=>parseInt(b,16));if(a.length!==15||a[0]!==2||a[1]!==a.length||a[2]!==0x71||a[3]!==0||a.reduce((x,y)=>x+y,0)%256)return 'Rahmen nicht im dokumentierten Format oder Prüfsumme falsch';return 'ECM-ID-Kandidat: '+a.slice(4,9).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ')+'\nRestdaten: '+a.slice(9,-1).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ')+'\nFremdmodell-Referenzformat; keine bestätigte 2019-Teilenummer.';}
+function identityUI(){return '<p>Standard-OBD-Identifikation (nur lesend) plus Katalogabgleich. Ein universeller Honda-Systemscan ist noch nicht verfügbar.</p><button id="ctIdRead" '+(busy||mode!=='linked'||!ecu?'disabled':'')+'>Identifikation lesen (Standard 09)</button> <button id="ctIdExport" '+(!identity?'disabled':'')+'>Identifikation exportieren</button><p>'+esc(identityMsg)+'</p>'+table(identity?.items||[],['Feld','Antwort'])+'<details><summary>Rohantworten</summary><pre>'+esc(JSON.stringify(identity?.raw||{},null,2))+'</pre></details>'+table([['PGM-FI / Motor',ecu?'Standard-OBD antwortet, Hardware-ID offen':'Nicht ausgelesen'],['DCT','Separater Diagnosezugriff / Zuordnung offen'],['ABS','Herstellerspezifischer Zugriff fehlt'],['TCS / HSTC','Eigenständiges Steuergerät nicht bestätigt'],['Kombiinstrument','Diagnosezugriff nicht belegt'],['Weitere Systeme','Keine vollständige Topologie bestätigt']],['System','Status'])+'<h3>Teilenummern-Katalog (keine erkannten Fahrzeugdaten)</h3>'+table(partCatalog.map(r=>r.slice(0,3)),['Bauteil','Teilenummer','Katalogbeleg'])+partCatalog.slice(0,4).map(r=>'<p><a target="_blank" rel="noopener" href="'+esc(r[3])+'">'+esc(r[1])+' – Quelle</a></p>').join('')+'<button id="ctPartExport">Katalog exportieren</button><h3>Honda ECM-ID offline prüfen</h3><p>Nur eingefügter Rohrahmen eines anderen Tools. Kein Senden. Referenz: AutotronicCommunity Honda Keihin K-Line Protocol.</p><textarea id="ctIdRaw" class="rawinput">'+esc(offlineId)+'</textarea><button id="ctIdParse">ECM-ID-Rahmen prüfen</button><pre>'+esc(offlineIdResult)+'</pre><p>Hardware-Teilenummern, die du am Gerät oder im MCS-Bericht findest, in der Fahrzeugakte speichern.</p>';}
+function openVault(){return new Promise((ok,no)=>{const r=indexedDB.open('ct07FirmwareVault',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
+async function vaultOp(method,arg,write=false){const db=await openVault();try{return await new Promise((ok,no)=>{const t=db.transaction('files',write?'readwrite':'readonly');const r=t.objectStore('files')[method](arg);let result;r.onsuccess=()=>result=r.result;t.oncomplete=()=>ok(result);t.onabort=()=>no(t.error||Error('Speicherung abgebrochen'));t.onerror=()=>no(t.error||Error('Datenbankfehler'));});}finally{db.close();}}
+async function refreshVault(){try{const rows=await vaultOp('getAll');vaultRows=rows.map(({bytes,...r})=>r);vaultLoaded=true;}catch(e){vaultMessage='Lokaler Speicher nicht verfügbar: '+e.message;vaultLoaded=true;}if(page==='Flash-Bibliothek')render();}
+async function addVault(){const f=$('ctFlashFile').files[0],pn=$('ctFlashPart').value.trim().toUpperCase(),src=$('ctFlashOrigin').value.trim();if(!f||!pn||!src){vaultMessage='Datei, Teilenummer und Herkunft angeben.';render();return;}try{if(!f.size||f.size>16*1024*1024)throw Error('Datei muss 1 Byte bis 16 MiB groß sein');const bytes=await f.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');const id=hash+'|'+pn;await vaultOp('put',{id,name:f.name,part:pn,origin:src,size:f.size,hash,added:new Date().toISOString(),status:'Importiert – ungeprüft',bytes},true);vaultMessage='Datei lokal gespeichert. Keine Flash-Freigabe.';await refreshVault();}catch(e){vaultMessage='Nicht gespeichert: '+e.message;render();}}
+async function vaultDownload(id){try{const r=await vaultOp('get',id);if(!r)throw Error('Datei nicht gefunden');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',r.bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==r.hash)throw Error('Integritätsfehler');if(native){const a=new Uint8Array(r.bytes);let str='';for(let i=0;i<a.length;i+=8192)str+=String.fromCharCode(...a.subarray(i,i+8192));nativeSend('shareBinary',{data:btoa(str),name:r.name});}else{const u=URL.createObjectURL(new Blob([r.bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=r.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);}vaultMessage='Integrität geprüft; Export ausgelöst.';}catch(e){vaultMessage=e.message;}render();}
+function vaultUI(){return '<p><b>Geprüfte, freigegebene Firmware für dein konkretes Motorrad: 0 Dateien.</b> Recherchierte Bezugswege sind unten gespeichert. Anbieterangaben sind keine eigene Validierung.</p>'+flashSources.map(([n,d,u,st])=>'<div class="panel"><b>'+esc(n)+'</b> · '+esc(st)+'<p>'+esc(d)+'</p><a target="_blank" rel="noopener" href="'+esc(u)+'">Quelle öffnen</a></div>').join('')+'<h3>Lokales Firmware-Archiv</h3><p>Nur rechtmäßig bezogene Dateien. Binärdatei und SHA-256 werden lokal gespeichert, bis Browser-/App-Daten gelöscht werden. Der Hash schützt vor Dateiänderungen, nicht vor inkompatibler Firmware. Kein Schreibzugriff auf das Motorrad.</p><button id="ctVaultLoad">Archiv laden / aktualisieren</button> <button id="ctSourceExport">Quellen exportieren</button><div class="panel"><input id="ctFlashFile" type="file" accept=".bin,.hex,.mot,.s19,.srec,.rwd,.dat,.zip"><p><label>ECU-Teilenummer <input id="ctFlashPart" maxlength="60"></label></p><p><label>Herkunft / Lizenz / Testnachweis <input id="ctFlashOrigin" maxlength="500"></label></p><button id="ctVaultAdd">Datei ins Archiv speichern</button></div><p>'+esc(vaultMessage||(!vaultLoaded?'Archiv noch nicht geladen.':'Archiv geladen.'))+'</p>'+vaultRows.map((r,i)=>'<div class="panel"><b>'+esc(r.name)+'</b><p>'+esc(r.part)+' · '+r.size+' Bytes · '+esc(r.status)+'</p><small>'+esc(r.origin)+'<br>SHA-256: '+esc(r.hash)+'</small><p><button data-vault-export="'+i+'">Datei exportieren</button> <button data-vault-remove="'+i+'">Entfernen</button></p></div>').join('')+'<button disabled>ECU flashen – keine Freigabe</button>';}
+$('content').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;switch(b.id){case 'ctIdRead':await readIdentity();break;case 'ctIdExport':save('CT_ECU_Identifikation.json',JSON.stringify(identity,null,2));break;case 'ctPartExport':save('CT_Teilekatalog.json',JSON.stringify(partCatalog,null,2));break;case 'ctIdParse':offlineId=$('ctIdRaw').value;offlineIdResult=parseHondaId(offlineId);render();break;case 'ctVaultLoad':await refreshVault();break;case 'ctSourceExport':save('CT_Flash_Quellen.json',JSON.stringify(flashSources,null,2));break;case 'ctVaultAdd':await addVault();break;default:if(b.dataset.vaultExport!==undefined){const r=vaultRows[Number(b.dataset.vaultExport)];if(r)await vaultDownload(r.id);}if(b.dataset.vaultRemove!==undefined){const r=vaultRows[Number(b.dataset.vaultRemove)];if(r&&confirm('Datei aus lokalem Archiv entfernen?')){try{await vaultOp('delete',r.id,true);vaultMessage='Datei entfernt';await refreshVault();}catch(e){vaultMessage=e.message;render();}}}}});
+
+
+// ===== V0.8 — Verbindungsschicht (BLE, Bluetooth Classic, USB) und Honda K-Line (nur lesend) =====
+const SPP_UUID='00001101-0000-1000-8000-00805f9b34fb';
+// Bekannte BLE-Serienprofile von ELM327/STN-Klonen: [Service, Notify-Merkmal, Schreib-Merkmal, Bezeichnung]
+const bleProfiles08=[
+ ['0000fff0-0000-1000-8000-00805f9b34fb','0000fff1-0000-1000-8000-00805f9b34fb','0000fff2-0000-1000-8000-00805f9b34fb','FFF0 (viele ELM327-BLE-Klone)'],
+ ['0000ffe0-0000-1000-8000-00805f9b34fb','0000ffe1-0000-1000-8000-00805f9b34fb','0000ffe1-0000-1000-8000-00805f9b34fb','FFE0 (HM-10-Typ)'],
+ ['000018f0-0000-1000-8000-00805f9b34fb','00002af0-0000-1000-8000-00805f9b34fb','00002af1-0000-1000-8000-00805f9b34fb','18F0 (vLinker/OBDLink-CX-Typ)'],
+ ['6e400001-b5a3-f393-e0a9-e50e24dcca9e','6e400003-b5a3-f393-e0a9-e50e24dcca9e','6e400002-b5a3-f393-e0a9-e50e24dcca9e','Nordic UART'],
+ ['e7810a71-73ae-499d-8c15-faa9aef0c3f2',null,null,'E7810A71 (automatische Merkmalsuche)']];
+let link=null,userClose=false,bleRetry=0,connChoice={baud:'38400'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hx=a=>Array.from(a,b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+
+function envInfo(){return {secure:window.isSecureContext,ble:!!navigator.bluetooth,serial:!!navigator.serial,native,desktop:!!window.ctDesktop};}
+
+// ---------- BLE (Web Bluetooth) ----------
+async function bleAttach(dev,g){
+ const server=await dev.gatt.connect();if(g!==gen){server.disconnect();return null}
+ let found=null;
+ for(const [sid,rid,tid,name] of bleProfiles08){try{const svc=await server.getPrimaryService(sid);const chars=await svc.getCharacteristics();const r=rid?chars.find(c=>c.uuid===rid):chars.find(c=>c.properties.notify||c.properties.indicate);const t=tid?chars.find(c=>c.uuid===tid):chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);if(r&&t&&(r.properties.notify||r.properties.indicate)&&(t.properties.write||t.properties.writeWithoutResponse)){found={r,t,name};break}}catch(e){log('BLE-Profil '+name+': '+e.message)}}
+ if(!found){
+  // Allgemeine Suche: irgendein Dienst mit Notify- und Schreib-Merkmal
+  try{for(const svc of await server.getPrimaryServices()){const chars=await svc.getCharacteristics();const r=chars.find(c=>c.properties.notify||c.properties.indicate),t=chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);if(r&&t){found={r,t,name:'Allgemein '+svc.uuid.slice(0,8)};break}}}catch(e){log('BLE-Dienstsuche: '+e.message)}
+ }
+ if(!found){server.disconnect();throw Error('Kein serielles BLE-Profil gefunden. Ist es ein BLE-Adapter (kein Bluetooth Classic)?')}
+ await found.r.startNotifications();
+ found.r.addEventListener('characteristicvaluechanged',e=>{if(g===gen)incoming(new TextDecoder().decode(e.target.value))});
+ rx=found.r;tx=found.t;
+ const t=found.t;
+ return {type:'BLE',label:(dev.name||'BLE-Gerät')+' · '+found.name,
+  async write(bytes){for(let i=0;i<bytes.length;i+=20){const part=bytes.slice(i,i+20);if(t.properties.writeWithoutResponse)await t.writeValueWithoutResponse(part);else await t.writeValueWithResponse(part)}},
+  async close(){try{if(dev.gatt.connected)dev.gatt.disconnect()}catch(e){}}};
+}
+async function connectBLE(){
+ if(native){busy=true;state('Bluetooth-Geräte werden gesucht …');nativeSend('scan');return}
+ if(!navigator.bluetooth){state('Web Bluetooth nicht verfügbar. Chrome oder Edge über Start.cmd (localhost) verwenden.');return}
+ if(mode!=='offline')reset('Neue Verbindung',true);
+ const g=++gen;busy=true;bleRetry=0;state('BLE-Gerät auswählen …');
+ try{
+  const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:bleProfiles08.map(p=>p[0])});
+  if(g!==gen)return;device=dev;userClose=false;
+  dev.addEventListener('gattserverdisconnected',()=>bleLost(dev));
+  link=await bleAttach(dev,g);if(!link)return;
+  adapter=link.label;mode='linked';busy=false;state('BLE verbunden – Adapter wird geprüft');await identify(g);
+ }catch(e){if(g===gen)reset(e.message,false)}
+}
+async function bleLost(dev){
+ if(device!==dev||userClose||mode!=='linked')return;
+ const g=gen;
+ while(bleRetry<3&&device===dev&&g===gen){
+  bleRetry++;failPending('Verbindung unterbrochen');state('BLE-Verbindung verloren – neuer Versuch '+bleRetry+'/3 …');
+  await sleep(1500);if(device!==dev||g!==gen)return;
+  try{link=await bleAttach(dev,g);if(link){adapter=link.label;bleRetry=0;state('BLE wieder verbunden');return}}catch(e){log('Wiederverbinden: '+e.message)}
+ }
+ if(device===dev&&g===gen)reset('BLE-Verbindung endgültig verloren',false);
+}
+
+// ---------- Web Serial (USB und Bluetooth Classic als COM-Port) ----------
+async function serialOpen(opts,bt){
+ if(!navigator.serial)throw Error('Web Serial nicht verfügbar. Chrome oder Edge am PC über Start.cmd (localhost) verwenden.');
+ const req=window.ctDesktop?{}:bt?{filters:[{bluetoothServiceClassId:SPP_UUID}],allowedBluetoothServiceClassIds:[SPP_UUID]}:{allowedBluetoothServiceClassIds:[SPP_UUID]};
+ let port;try{port=await navigator.serial.requestPort(req)}catch(e){if(bt||e.name==='NotFoundError')throw Error(e.name==='NotFoundError'?'Kein Anschluss ausgewählt.':e.message);port=await navigator.serial.requestPort()}
+ await port.open(opts);
+ const info=port.getInfo?port.getInfo():{};
+ const L={type:bt?'Bluetooth Classic':'USB/COM',port,reader:null,closed:false,onBytes:null,
+  label:(bt?'Bluetooth Classic (SPP)':'Seriell')+(info.usbVendorId?' · VID '+info.usbVendorId.toString(16).padStart(4,'0').toUpperCase()+' PID '+(info.usbProductId||0).toString(16).padStart(4,'0').toUpperCase():'')+' · '+opts.baudRate+' Baud',
+  async write(bytes){const w=port.writable.getWriter();try{await w.write(bytes)}finally{w.releaseLock()}},
+  async close(){if(L.closed)return;L.closed=true;try{if(L.reader)await L.reader.cancel()}catch(e){}try{await port.close()}catch(e){}}};
+ (async()=>{while(!L.closed&&port.readable){const r=port.readable.getReader();L.reader=r;try{for(;;){const {value,done}=await r.read();if(done)break;if(value&&L.onBytes)L.onBytes(value)}}catch(e){if(!L.closed)log('Seriell: '+e.message)}finally{try{r.releaseLock()}catch(e){}}if(!L.closed){await sleep(50)}}})();
+ return L;
+}
+if(navigator.serial)navigator.serial.addEventListener('disconnect',e=>{if(link&&link.port===e.target)reset('Adapter wurde getrennt (USB/Bluetooth)',false)});
+
+async function connectSerialELM(bt){
+ if(mode!=='offline')reset('Neue Verbindung',true);
+ const g=++gen;busy=true;state(bt?'Gekoppelten Bluetooth-Classic-Adapter auswählen …':'COM-Port des ELM327-Adapters auswählen …');
+ try{
+  const L=await serialOpen({baudRate:Number(connChoice.baud)||38400,dataBits:8,stopBits:1,parity:'none',bufferSize:4096},bt);
+  if(g!==gen){L.close();return}
+  L.onBytes=v=>{if(g===gen)incoming(new TextDecoder().decode(v))};
+  link=L;userClose=false;adapter=L.label;mode='linked';busy=false;state('Verbunden ('+L.type+') – Adapter wird geprüft');
+  await identify(g);
+ }catch(e){if(g===gen)reset(e.message,false)}
+}
+
+// ---------- Honda K-Line (nur lesend, nur USB-KKL/FTDI mit L9637D o. ä.) ----------
+const kl={buf:[],scanA:null,scanB:null,last:null,lastName:'',stop:false,progress:0,result:'',live:null,liveOn:false,info:''};
+function klReset(){kl.buf=[];kl.stop=true;kl.liveOn=false;kl.progress=0;klDrv=null;if(typeof bridgeWait!=='undefined'&&bridgeWait){clearTimeout(bridgeWait.t);bridgeWait.ok(null);bridgeWait=null}}
+function klSum(a){return (0x100-(a.reduce((x,y)=>x+y,0)&0xFF))&0xFF}
+function klBuild(dest,type,...p){const b=[dest,0,type,...p];b[1]=b.length+1;return Uint8Array.from([...b,klSum(b)])}
+const KL_WAKE=Uint8Array.from([0xFE,0x04,0xFF,0xFF]),KL_INIT=Uint8Array.from([0x72,0x05,0x00,0xF0,0x99]),KL_OK=[0x02,0x04,0x00,0xFA];
+async function klRead(n,ms=300){const end=Date.now()+ms;while(kl.buf.length<n&&Date.now()<end)await sleep(4);return kl.buf.splice(0,Math.min(n,kl.buf.length))}
+async function klSend(msg){if(!link||mode!=='kline')throw Error('Keine K-Line-Verbindung');await link.write(msg);log('K> '+hx(msg));const echo=await klRead(msg.length);if(hx(echo)!==hx(msg))log('Echo abweichend: '+(echo.length?hx(echo):'kein Echo'))}
+async function klSerQuery(msg){kl.buf=[];await klSend(msg);const head=await klRead(2);if(head.length<2){log('K< keine Antwort');return null}const len=head[1];if(len<3){log('K< ungültige Länge '+hx(head));return null}const rest=await klRead(len-2);const r=[...head,...rest];if(r.length!==len){log('K< unvollständig '+hx(r));return null}const ok=klSum(r.slice(0,-1))===r[r.length-1];log('K< '+hx(r)+(ok?'':'  PRÜFSUMME FALSCH'));return ok?r:null}
+async function klSerWake(){
+ kl.buf=[];
+ await link.port.setSignals({break:true});await sleep(70);await link.port.setSignals({break:false});await sleep(120);
+ await klSend(KL_WAKE);await sleep(200);
+ const r=await klSerQuery(KL_INIT);
+ return !!(r&&hx(r)===hx(KL_OK));
+}
+// Treiber: USB-Seriell (direkt) oder CT-Bridge (ESP32 über BLE, Web oder iPhone-App)
+let klDrv=null;
+const klSerialDrv={name:'USB-Seriell',wake:klSerWake,query:klSerQuery};
+let bridgeWait=null;
+function bridgeIncoming(bytes){const w=bridgeWait;if(!w)return;bridgeWait=null;clearTimeout(w.t);w.ok(Array.from(bytes))}
+function bridgeCall(bytes,ms=2000){return new Promise((ok,no)=>{if(bridgeWait){no(Error('Brücke belegt'));return}bridgeWait={ok,t:setTimeout(()=>{bridgeWait=null;ok(null)},ms)};link.write(Uint8Array.from(bytes)).catch(e=>{if(bridgeWait){clearTimeout(bridgeWait.t);bridgeWait=null}no(e)})})}
+const klBridgeDrv={name:'CT-Bridge',
+ async wake(){log('Brücke: Aufwecken');const r=await bridgeCall([0x01],2500);log('Brücke< '+(r?hx(r):'keine Antwort'));return !!(r&&r[0]===0x81&&r[1]===1)},
+ async query(msg){log('K> '+hx(msg));const r=await bridgeCall([0x02,...msg],2000);if(!r){log('K< keine Antwort der Brücke');return null}
+  if(r[0]===0x82){log('K< '+hx(r.slice(1)));return r.slice(1)}
+  if(r[0]===0x85){log('K< '+hx(r.slice(1))+'  PRÜFSUMME FALSCH');return null}
+  log('K< '+({0x83:'keine/unvollständige Antwort des Steuergeräts',0x84:'Brücke lehnt Befehl ab'}[r[0]]||'unbekannt '+hx(r)));return null}};
+async function klQuery(msg){if(!klDrv||mode!=='kline')throw Error('Keine K-Line-Verbindung');return klDrv.query(msg)}
+async function klWake(tries=3){
+ for(let i=1;i<=tries;i++){
+  if(mode!=='kline'||!klDrv)return false;
+  log('Honda-Anmeldung ('+klDrv.name+'), Versuch '+i);
+  if(await klDrv.wake()){ecu=true;return true}
+  if(i<tries)await sleep(2000);
+ }
+ ecu=false;return false;
+}
+async function connectKLine(){
+ if(mode!=='offline')reset('Neue Verbindung',true);
+ const g=++gen;busy=true;state('COM-Port des K-Line-Adapters (KKL/FTDI) auswählen …');
+ try{
+  const L=await serialOpen({baudRate:10400,dataBits:8,stopBits:1,parity:'none',bufferSize:4096},false);
+  if(g!==gen){L.close();return}
+  L.onBytes=v=>{if(g===gen)for(const b of v)kl.buf.push(b)};
+  link=L;klDrv=klSerialDrv;userClose=false;adapter=L.label+' · Honda K-Line';mode='kline';kl.stop=false;state('K-Line-Adapter geöffnet – Steuergerät wird geweckt …');
+  const ok=await klWake();
+  if(g!==gen)return;
+  state(ok?'Honda K-Line verbunden (Antwort 02 04 00 FA)':'Steuergerät antwortet nicht. Zündung an? Notaus auf RUN? Verkabelung? Richtiger Port?');
+  if(ok)navTo('Honda K-Line');
+ }catch(e){if(g===gen)reset(e.message,false)}
+ finally{if(g===gen){busy=false;render()}}
+}
+async function klScan(){
+ if(busy||mode!=='kline'||!ecu)return;const g=gen;busy=true;kl.stop=false;kl.progress=0;render();
+ const tables={};let misses=0;
+ try{for(let t=0;t<256;t++){
+  if(kl.stop||g!==gen){log('Scan abgebrochen');break}
+  kl.progress=t+1;const p=$('klProg');if(p)p.value=t+1;
+  const r=await klQuery(klBuild(0x72,0x71,t));
+  if(!r){if(++misses>=3){misses=0;await klWake(1)}continue}
+  misses=0;if(r.length>5)tables[t.toString(16).padStart(2,'0').toUpperCase()]=hx(r.slice(4,-1));
+ }
+ if(g===gen){kl.last=tables;kl.lastName='Scan '+new Date().toLocaleTimeString();kl.result=Object.keys(tables).length+' Tabellen mit Daten gelesen.';state('K-Line-Scan fertig: '+Object.keys(tables).length+' Tabellen')}}
+ catch(e){if(g===gen)reset(e.message,false)}
+ finally{if(g===gen){busy=false;render()}}
+}
+function klCompare(a,b){const out=[];for(const t of [...new Set([...Object.keys(a),...Object.keys(b)])].sort()){const x=(a[t]||'').split(' ').filter(Boolean),y=(b[t]||'').split(' ').filter(Boolean);if(!a[t]){out.push('Tabelle '+t+': nur in B: '+b[t]);continue}if(!b[t]){out.push('Tabelle '+t+': nur in A: '+a[t]);continue}const d=[];for(let i=0;i<Math.max(x.length,y.length);i++)if(x[i]!==y[i])d.push('Byte '+i+': '+(x[i]||'--')+' -> '+(y[i]||'--'));if(d.length)out.push('Tabelle '+t+': '+d.join(', '))}return out.length?out.join('\n'):'Keine Unterschiede.'}
+const kl11=[['Drehzahl (vorl.)',d=>d[0]*256+d[1],'U/min'],['TPS Spannung',d=>d[2]*5/256,'V'],['TPS',d=>d[3]/16,'%'],['ECT Spannung',d=>d[4]*5/256,'V'],['Kühlmittel',d=>d[5]-40,'°C'],['IAT Spannung',d=>d[6]*5/256,'V'],['Ansaugluft',d=>d[7]-40,'°C'],['MAP Spannung',d=>d[8]*5/256,'V'],['Saugrohrdruck',d=>d[9],'kPa'],['Batterie',d=>d[12]/10,'V'],['Geschwindigkeit',d=>d[13],'km/h']];
+async function klLive(){
+ if(kl.liveOn){kl.liveOn=false;return}
+ if(busy||mode!=='kline'||!ecu)return;const g=gen;busy=true;kl.liveOn=true;render();
+ try{while(kl.liveOn&&g===gen&&mode==='kline'){const r=await klQuery(klBuild(0x72,0x71,0x11));if(!r){if(!(await klWake(1)))break;continue}kl.live=r.slice(4,-1);const el=$('klLive');if(el)el.innerHTML=klLiveHTML();await sleep(250)}}
+ catch(e){if(g===gen)reset(e.message,false)}
+ finally{kl.liveOn=false;if(g===gen){busy=false;render()}}
+}
+function klLiveHTML(){const d=kl.live;if(!d)return '<p class="muted">Noch keine Daten.</p>';return '<p><b>Rohdaten Tabelle 11:</b> '+esc(hx(d))+'</p>'+table(kl11.map(([n,f,u])=>{let v='—';try{const x=f(d);if(Number.isFinite(x))v=val(x)}catch(e){}return [n,v,u]}),['Wert (CRF250L-Zuordnung, am Crosstourer NICHT geprüft)','Wert','Einheit'])}
+function klineUI(){
+ const on=mode==='kline'&&ecu;
+ return '<p>Honda-K-Line-Zugang über USB-Adapter (FTDI + L9637D) oder über die CT-Bridge (ESP32 + L9637D, Bluetooth LE). Nur Leseabfragen (Typ 0x71). Kein Löschen, kein Schreiben, kein Flash.'+(klDrv?' Aktiver Weg: '+esc(klDrv.name)+'.':'')+'</p>'
+ +'<div class="row"><button id="klConnect" '+(busy?'disabled':'')+'>'+(mode==='kline'?'Neu verbinden':'K-Line-Adapter verbinden')+'</button><button id="klWake" '+(!(mode==='kline')||busy?'disabled':'')+'>Neu anmelden</button><button id="klScan" '+(!on||busy?'disabled':'')+'>Alle Tabellen scannen</button><button id="klStop" '+(!busy?'disabled':'')+'>Stopp</button><button id="klLiveBtn" '+(!on||(busy&&!kl.liveOn)?'disabled':'')+'>'+(kl.liveOn?'Live stoppen':'Live Tabelle 11')+'</button></div>'
+ +'<p><progress id="klProg" max="256" value="'+kl.progress+'" style="width:100%"></progress></p>'
+ +'<div class="panel"><b>Fehlerspeicher-Tabelle finden</b><p>1. Zündung an, Motor aus → Scan → „als A“. 2. Zündung AUS, einen gut erreichbaren Sensorstecker abziehen, Zündung an (FI-Lampe) → Scan → „als B“. 3. Vergleichen. 4. Zündung aus, Stecker wieder aufstecken. Der Fehlercode bleibt vermutlich gespeichert; diese App löscht ihn nicht.</p>'
+ +'<div class="row"><button id="klA" '+(!kl.last?'disabled':'')+'>Letzten Scan als A</button><button id="klB" '+(!kl.last?'disabled':'')+'>Letzten Scan als B</button><button id="klCmp" '+(!(kl.scanA&&kl.scanB)?'disabled':'')+'>A mit B vergleichen</button><button id="klExport" '+(!kl.last?'disabled':'')+'>Letzten Scan exportieren</button><label>Scan laden <input type="file" id="klLoad" accept=".json"></label></div>'
+ +'<p class="compact">A: '+(kl.scanA?Object.keys(kl.scanA).length+' Tabellen':'—')+' · B: '+(kl.scanB?Object.keys(kl.scanB).length+' Tabellen':'—')+' · Letzter: '+esc(kl.lastName||'—')+'</p></div>'
+ +'<pre>'+esc(kl.result||'Noch kein Ergebnis')+'</pre>'
+ +'<h3>Live (vorläufig)</h3><div id="klLive">'+klLiveHTML()+'</div>'
+ +(kl.last?'<details><summary>Letzter Scan (roh)</summary><pre>'+esc(Object.entries(kl.last).map(([t,v])=>t+': '+v).join('\n'))+'</pre></details>':'');
+}
+
+// ---------- Verbindungsseite ----------
+function connectionUI(){
+ const e=envInfo(),ok=x=>x?'verfügbar':'nicht verfügbar';
+ const dis=busy?'disabled':'';
+ return '<div class="panel"><b>Verbindungsart wählen</b><p class="compact">Umgebung: '+(e.native?'iPhone-App (nur Bluetooth LE)':e.desktop?'Windows-App · Bluetooth LE '+ok(e.ble)+' · USB/COM '+ok(e.serial)+'</p><p class="compact">Bluetooth-Classic-Adapter zuerst in den Windows-Einstellungen koppeln; sie erscheinen dann als COM-Anschluss.':'Browser · sicherer Kontext '+(e.secure?'ja':'NEIN – über Start.cmd/localhost öffnen')+' · Web Bluetooth '+ok(e.ble)+' · Web Serial '+ok(e.serial))+'</p>'
+ +(()=>{const sOK=e.serial&&!e.native,W=e.desktop?'Windows-App':'Windows (Chrome/Edge)',rows=[['ELM327 / STN über Bluetooth LE',e.desktop?W:W+', iPhone-App','cBLE',e.ble||e.native],['ELM327 über Bluetooth Classic (SPP) – vorher in Windows koppeln',W,'cBT',sOK],['ELM327 über USB-Kabel (COM-Port)',W,'cUSB',sOK],['Honda K-Line über USB (KKL/FTDI + L9637D)',W,'cKL',sOK],['Honda K-Line über CT-Bridge (ESP32 + L9637D, Bluetooth LE)',e.desktop?W:W+', iPhone-App','cKB',e.ble||e.native],['ELM327 über WLAN (mit dem WLAN des Adapters verbinden)',e.desktop?W:'Nur in der Windows-App',e.desktop?'cWifi':'',e.desktop]];return '<table><thead><tr><th>Adapter</th><th>Plattform</th><th></th></tr></thead><tbody>'+rows.map(([n,p,id,av])=>'<tr><td>'+esc(n)+'</td><td>'+esc(p)+'</td><td>'+(id?'<button id="'+id+'" '+(busy||!av?'disabled':'')+'>Verbinden</button>':'—')+'</td></tr>').join('')+'</tbody></table>'})()
+ +(e.desktop?'<p><label>WLAN-Adapter: Adresse <input id="cHost" value="'+esc(connChoice.host||'192.168.0.10')+'" size="14"></label> <label>Port <input id="cPort" value="'+esc(connChoice.port||'35000')+'" size="6"></label> <span class="compact">Häufige Werkseinstellung 192.168.0.10 : 35000 – siehe Beipackzettel des Adapters.</span></p>':'')+'<p><label>Baudrate für ELM327 über USB/Classic <select id="cBaud">'+['9600','38400','115200','230400','500000'].map(b=>'<option '+(b===connChoice.baud?'selected':'')+'>'+b+'</option>').join('')+'</select></label> <span class="compact">Meist 38400. Bei Bluetooth Classic egal.</span></p>'
+ +'<div class="row"><button id="cOff" '+(mode==='offline'&&!busy?'disabled':'')+'>Trennen</button></div></div>'
+ +'<p>Aktiv: '+esc(mode==='offline'?'keine Verbindung':(link?.label||adapter||'—'))+'</p>'
+ +(devices.length?'<div id="picker"><b>Gefundene Geräte (App):</b> '+devices.map((d,i)=>`<button data-device="${i}">${esc(d.name)}${d.kind==='kline'?' (CT-Bridge)':''}</button>`).join(' ')+'</div>':'')
+ +'<pre>'+esc(logs.join('\n'))+'</pre><button data-action="log">Log exportieren</button>';
+}
+
+$('connect').onclick=()=>navTo('Verbindung / Log');
+$('content').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;switch(b.id){
+ case 'cBLE':await connectBLE();break;
+ case 'cBT':await connectSerialELM(true);break;
+ case 'cUSB':await connectSerialELM(false);break;
+ case 'cKL':await connectKLine();break;
+ case 'klConnect':if(native)await connectBridgeBLE();else await connectKLine();break;
+ case 'cKB':await connectBridgeBLE();break;
+ case 'cWifi':await connectWifiELM();break;
+ case 'cOff':reset();break;
+ case 'klWake':if(!busy&&mode==='kline'){busy=true;render();const ok=await klWake();busy=false;state(ok?'Neu angemeldet':'Keine Antwort vom Steuergerät')}break;
+ case 'klScan':await klScan();break;
+ case 'klStop':kl.stop=true;kl.liveOn=false;break;
+ case 'klLiveBtn':await klLive();break;
+ case 'klA':kl.scanA=kl.last;kl.result='Scan als A übernommen.';render();break;
+ case 'klB':kl.scanB=kl.last;kl.result='Scan als B übernommen.';render();break;
+ case 'klCmp':kl.result='Vergleich A → B\n'+klCompare(kl.scanA,kl.scanB);log(kl.result);render();break;
+ case 'klExport':save('CT_KLine_Scan_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',JSON.stringify(kl.last,null,1));break;
+}});
+$('content').addEventListener('change',async e=>{
+ if(e.target.id==='cBaud'){connChoice.baud=e.target.value;return}
+ if(e.target.id==='cHost'){connChoice.host=e.target.value.trim();return}
+ if(e.target.id==='cPort'){connChoice.port=e.target.value.trim();return}
+ if(e.target.id==='klLoad'){const f=e.target.files[0];if(!f)return;try{if(f.size>1048576)throw Error('Datei zu groß');const j=JSON.parse(await f.text());const t={};for(const [k,v] of Object.entries(j)){if(!/^[0-9A-Fa-f]{2}$/.test(k)||typeof v!=='string'||!/^([0-9A-Fa-f]{2}( |$))*$/.test(v.trim()+' '))throw Error('Format ungültig bei '+k);t[k.toUpperCase()]=v.trim().toUpperCase()}kl.last=t;kl.lastName=f.name;kl.result='Geladen: '+f.name+' ('+Object.keys(t).length+' Tabellen). Jetzt als A oder B übernehmen.'}catch(err){kl.result='Nicht geladen: '+err.message}render()}
+});
+
+// ---------- CT-Bridge (ESP32 + L9637D) über Bluetooth LE ----------
+const CTB_SVC='c7b10001-5f2e-4e6a-9c1b-6a7d3b2c1a01',CTB_RX='c7b10002-5f2e-4e6a-9c1b-6a7d3b2c1a01',CTB_TX='c7b10003-5f2e-4e6a-9c1b-6a7d3b2c1a01';
+async function klBridgeStart(g,label){
+ mode='kline';klDrv=klBridgeDrv;kl.stop=false;adapter=label;state('CT-Bridge verbunden – Steuergerät wird geweckt …');
+ const v=await bridgeCall([0x03],1500);if(v&&v[0]===0x86)log('Brücke: '+String.fromCharCode(...v.slice(1)));
+ const ok=await klWake();
+ if(g!==gen)return;
+ state(ok?'Honda K-Line über CT-Bridge verbunden':'Steuergerät antwortet nicht. Zündung an? Notaus auf RUN? Brücke richtig angeschlossen?');
+ if(ok)navTo('Honda K-Line');
+}
+async function connectBridgeBLE(){
+ if(native){busy=true;state('Bluetooth-Geräte werden gesucht … CT-Bridge in der Liste antippen.');nativeSend('scan');return}
+ if(!navigator.bluetooth){state('Web Bluetooth nicht verfügbar.');return}
+ if(mode!=='offline')reset('Neue Verbindung',true);
+ const g=++gen;busy=true;state('CT-Bridge auswählen …');
+ try{
+  const dev=await navigator.bluetooth.requestDevice({filters:[{services:[CTB_SVC]}]});
+  if(g!==gen)return;device=dev;userClose=false;
+  dev.addEventListener('gattserverdisconnected',()=>{if(device===dev&&!userClose)reset('CT-Bridge getrennt',false)});
+  const server=await dev.gatt.connect();const svc=await server.getPrimaryService(CTB_SVC);
+  const rxc=await svc.getCharacteristic(CTB_RX),txc=await svc.getCharacteristic(CTB_TX);
+  await txc.startNotifications();txc.addEventListener('characteristicvaluechanged',e=>{if(g===gen)bridgeIncoming(new Uint8Array(e.target.value.buffer))});
+  link={type:'BLE-Bridge',label:(dev.name||'CT-Bridge')+' · Honda K-Line (BLE)',async write(b){await rxc.writeValueWithResponse(b)},async close(){try{if(dev.gatt.connected)dev.gatt.disconnect()}catch(e){}}};
+  await klBridgeStart(g,link.label);
+ }catch(e){if(g===gen)reset(e.message,false)}
+ finally{if(g===gen){busy=false;render()}}
+}
+// ---------- ELM327 über WLAN (nur Windows-App, Verbindung über den Hauptprozess) ----------
+async function connectWifiELM(){
+ const T=window.ctDesktop&&window.ctDesktop.tcp;if(!T){state('WLAN-Adapter nur in der Windows-App.');return}
+ const hi=$('cHost'),pi=$('cPort');if(hi)connChoice.host=hi.value.trim();if(pi)connChoice.port=pi.value.trim();
+ if(mode!=='offline')reset('Neue Verbindung',true);
+ const g=++gen;busy=true;const host=connChoice.host||'192.168.0.10',port=Number(connChoice.port)||35000;state('Verbinde mit '+host+':'+port+' …');
+ try{
+  const id=await T.connect(host,port);
+  if(g!==gen){T.close(id);return}
+  T.onData(id,b=>{if(g===gen)incoming(new TextDecoder().decode(b))});
+  T.onClose(id,()=>{if(g===gen&&link&&link.tcpId===id)reset('WLAN-Verbindung beendet',false)});
+  link={type:'WLAN',tcpId:id,label:'WLAN '+host+':'+port,async write(b){await T.write(id,b)},async close(){T.close(id)}};
+  userClose=false;adapter=link.label;mode='linked';busy=false;state('WLAN verbunden – Adapter wird geprüft');await identify(g);
+ }catch(e){if(g===gen)reset(String(e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,''),false)}
+}
+// iPhone-App: zusätzliche Rückmeldungen der nativen Hülle
+const ctNativeBase=window.ctNative;
+window.ctNative=(type,data)=>{
+ if(type==='kready'){const g=gen;link={type:'iPhone-Bridge',label:String(data)+' · Honda K-Line (iPhone)',async write(b){nativeSend('kwrite',{hex:hx(b)})},async close(){}};busy=false;klBridgeStart(g,link.label).finally(()=>{if(g===gen){busy=false;render()}});return}
+ if(type==='kdata'){const s=String(data||'').trim();if(/^([0-9A-F]{2})( [0-9A-F]{2})*$/i.test(s))bridgeIncoming(s.split(' ').map(x=>parseInt(x,16)));return}
+ if(type==='devices'){devices=Array.isArray(data)?data:[];busy=false;render();return}
+ return ctNativeBase(type,data);
+};
+
+render();
+</script></body></html>

@@ -1,0 +1,40 @@
+{
+  "name": "ct-werkstatt",
+  "productName": "CT Werkstatt",
+  "version": "0.9.1",
+  "description": "Diagnose-App für Honda VFR1200X Crosstourer (nur lesend)",
+  "main": "main.js",
+  "author": "Erich Peterlevici",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "de.peterlevici.ctwerkstatt",
+    "productName": "CT Werkstatt",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "picker.html", "picker-preload.js", "icon.png", "app/**"],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CT Werkstatt",
+      "artifactName": "CT-Werkstatt-Setup-${version}.exe"
+    },
+    "portable": { "artifactName": "CT-Werkstatt-Portable-${version}.exe" }
+  }
+}

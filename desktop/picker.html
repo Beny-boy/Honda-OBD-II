@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Gerät wählen</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;color:#182733;background:#fff;display:flex;flex-direction:column;height:100vh}
+header{padding:14px 16px;border-bottom:1px solid #d5dde4;background:#f6f8fa}h1{font-size:16px;margin:0 0 4px;color:#193e65}p{margin:0;color:#53677a;font-size:12px}
+ul{list-style:none;margin:0;padding:8px;flex:1;overflow:auto}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #d5dde4;border-radius:6px;margin-bottom:6px;cursor:pointer}
+li:hover{background:#eef5fc}li.sel{background:#d2e7fb;border-color:#164574}
+.n{font-weight:bold}.d{font-size:12px;color:#5d7080}.h{font-size:11px;font-weight:bold;background:#dbe7f0;border:1px solid #a6b6c3;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.empty{padding:30px 16px;text-align:center;color:#5d7080}
+footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #d5dde4;background:#f6f8fa}
+button{font:inherit;padding:8px 16px;border:1px solid #8799a9;border-radius:4px;background:linear-gradient(#fff,#e5ebf1);cursor:pointer}
+button.p{background:#173f69;color:#fff;border-color:#173f69}button:disabled{opacity:.5;cursor:not-allowed}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid #9fb3c4;border-top-color:#173f69;border-radius:50%;animation:s 1s linear infinite;margin-right:6px;vertical-align:-1px}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<header><h1 id="t">Gerät wählen</h1><p id="hint"></p></header>
+<ul id="list"></ul>
+<footer><button id="cancel">Abbrechen</button><button id="ok" class="p" disabled>Verbinden</button></footer>
+<script>
+let sel=null,kind='serial';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(items){
+  const L=document.getElementById('list');
+  if(!items.length){L.innerHTML='<li class="empty" style="border:0;cursor:default">'+(kind==='bt'?'<span class="spin"></span>Suche nach Bluetooth-Geräten … Adapter einschalten und in der Nähe halten.':'Kein Anschluss gefunden. Adapter einstecken – die Liste aktualisiert sich selbst.')+'</li>';return}
+  L.innerHTML=items.map(i=>'<li data-id="'+esc(i.id)+'" class="'+(i.id===sel?'sel':'')+'"><div><div class="n">'+esc(i.name)+'</div><div class="d">'+esc(i.detail)+'</div></div><span class="h">'+esc(i.hint)+'</span></li>').join('');
+}
+window.picker.onList(d=>{kind=d.kind;
+  document.getElementById('t').textContent=kind==='bt'?'Bluetooth-Gerät wählen':'Anschluss wählen (USB / COM)';
+  document.getElementById('hint').textContent=kind==='bt'?'ELM327-BLE-Adapter oder CT-Bridge. Die Suche läuft, solange dieses Fenster offen ist.':'USB-Adapter (z. B. FTDI/KKL) oder in Windows gekoppelte Bluetooth-Classic-Adapter.';
+  if(sel&&!d.items.some(i=>i.id===sel))sel=null;document.getElementById('ok').disabled=!sel;draw(d.items)});
+document.getElementById('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(!li)return;sel=li.dataset.id;document.querySelectorAll('li').forEach(x=>x.classList.toggle('sel',x===li));document.getElementById('ok').disabled=false});
+document.getElementById('list').addEventListener('dblclick',e=>{const li=e.target.closest('li[data-id]');if(li)window.picker.choose(li.dataset.id)});
+document.getElementById('ok').onclick=()=>sel&&window.picker.choose(sel);
+document.getElementById('cancel').onclick=()=>window.picker.cancel();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')window.picker.cancel();if(e.key==='Enter'&&sel)window.picker.choose(sel)});
+draw([]);
+</script></body></html>

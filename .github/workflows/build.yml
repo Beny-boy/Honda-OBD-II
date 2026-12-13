@@ -1,0 +1,91 @@
+name: CT Werkstatt bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  windows:
+    name: Windows-App (Installer + portable EXE)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Abhängigkeiten installieren
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+
+      - name: App bauen
+        working-directory: desktop
+        run: npx electron-builder --win --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CT-Werkstatt-Windows
+          path: desktop/dist/*.exe
+
+  ios:
+    name: iPhone-App (IPA ohne Signatur)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: App bauen (ohne Signatur)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project CTWerkstatt.xcodeproj \
+            -target CTWerkstatt \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: IPA packen
+        working-directory: ios
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Release-iphoneos/CTWerkstatt.app Payload/
+          zip -qry CTWerkstatt-unsigned.ipa Payload
+          ls -la CTWerkstatt-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CTWerkstatt-IPA
+          path: ios/CTWerkstatt-unsigned.ipa
+
+  esp32:
+    name: CT-Bridge Firmware (ESP32)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: ESP32-Paket installieren
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+      - name: Firmware übersetzen
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 --export-binaries CTBridge_ESP32
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CTBridge-Firmware
+          path: CTBridge_ESP32/build/**/*.bin

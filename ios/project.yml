@@ -1,0 +1,36 @@
+name: CTWerkstatt
+options:
+  bundleIdPrefix: de.peterlevici
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  CTWerkstatt:
+    type: application
+    scheme: {}
+    platform: iOS
+    sources:
+      - path: CTWerkstatt
+        excludes:
+          - "Web/**"
+      - path: CTWerkstatt/Web
+        type: folder
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: CT Werkstatt
+        CFBundleShortVersionString: "0.9"
+        CFBundleVersion: "9"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSBluetoothAlwaysUsageDescription: CT Werkstatt verbindet sich per Bluetooth mit dem OBD-Adapter oder der CT-Bridge, um Daten des Motorrads zu lesen.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.peterlevici.ctwerkstatt
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
