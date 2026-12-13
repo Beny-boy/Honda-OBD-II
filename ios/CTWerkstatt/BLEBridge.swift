@@ -30,7 +30,8 @@ final class BLEBridge: NSObject, WKScriptMessageHandler, CBCentralManagerDelegat
         (CBUUID(string: "FFE0"), CBUUID(string: "FFE1"), CBUUID(string: "FFE1")),
         (CBUUID(string: "18F0"), CBUUID(string: "2AF0"), CBUUID(string: "2AF1")),
         (CBUUID(string: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"), CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"), CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E")),
-        (CBUUID(string: "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2"), nil, nil)
+        (CBUUID(string: "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2"), nil, nil),
+        (CBUUID(string: "49535343-FE7D-4AE5-8FA9-9FAFD205E455"), CBUUID(string: "49535343-1E4D-4BD9-BA61-23C647249616"), CBUUID(string: "49535343-8841-43F4-A8D4-ECBE34729BB3"))
     ]
 
     // Erlaubte ELM-Befehle: AT-Befehle und reine Hex-Abfragen (Standard-OBD). Die genaue Liste prüft die HTML-Datei.

@@ -1,4 +1,4 @@
-# CT Werkstatt 0.9.1 – Anleitung
+# CT Werkstatt 0.9.2 – Anleitung
 
 Diagnose-App für die Honda VFR1200X Crosstourer. Sie läuft als eigene **Windows-App** und als **iPhone-App**, außerdem weiterhin im Browser. Die App **liest nur**. Löschen über die Honda-K-Line, Flashen, Reset und Stellgliedtests sind gesperrt.
 
@@ -25,12 +25,12 @@ Nichts davon ist an einem echten Motorrad getestet. Alle Tests liefen mit simuli
 Das Hochladen auf GitHub ist in Teil 1, Schritte 1–4, beschrieben. Ein einziger Lauf baut alles auf einmal. Danach findest du unter **Artifacts**:
 
 - **CT-Werkstatt-Windows** mit zwei Dateien:
-  - `CT-Werkstatt-Setup-0.9.1.exe`: Installer mit Startmenü- und Desktop-Verknüpfung
-  - `CT-Werkstatt-Portable-0.9.1.exe`: läuft ohne Installation, z. B. vom USB-Stick
+  - `CT-Werkstatt-Setup-0.9.2.exe`: Installer mit Startmenü- und Desktop-Verknüpfung
+  - `CT-Werkstatt-Portable-0.9.2.exe`: läuft ohne Installation, z. B. vom USB-Stick
 
 ### Installieren
 
-1. `CT-Werkstatt-Setup-0.9.1.exe` starten.
+1. `CT-Werkstatt-Setup-0.9.2.exe` starten.
 2. Die App ist nicht digital signiert. Windows zeigt deshalb vermutlich „Der Computer wurde durch Windows geschützt“. Klicke auf **Weitere Informationen** und dann auf **Trotzdem ausführen**.
 3. Installationsordner bestätigen. Fertig: „CT Werkstatt“ erscheint im Startmenü und auf dem Desktop.
 
@@ -46,6 +46,22 @@ Das Hochladen auf GitHub ist in Teil 1, Schritte 1–4, beschrieben. Ein einzige
 | **Honda K-Line über CT-Bridge** | ESP32-Brücke per Bluetooth LE (Teil 3) |
 
 Menü: **Datei** (Verbinden Strg+K, Trennen Strg+D, Bericht Strg+B, Log exportieren, Drucken), **Diagnose** (Quick Doctor, Fehlercodes, Datenliste, Honda K-Line Strg+L, Demo), **Ansicht** (Vollbild F11, Zoom), **Hilfe**. Exportierte Dateien fragt die App immer mit einem Speichern-Dialog ab. Fenstergröße und -position merkt sie sich.
+
+---
+
+## Welche Bluetooth-Adapter gehen?
+
+| Adaptertyp | Beispiele | Windows-App | iPhone-App |
+|---|---|---|---|
+| ELM327 **Bluetooth Classic** (ältere Modelle, oft „für Android“, PIN 1234/0000) | ELM327 v1.5/v2.1-Klone, OBDLink LX/MX+, Vgate iCar 2 BT | ja: in Windows koppeln, dann als COM-Anschluss | **nein**: Apple lässt Bluetooth Classic ohne MFi-Zertifizierung nicht zu |
+| ELM327 **Bluetooth LE** (neuere Modelle, oft „für iPhone/Android“) | vLinker MC+/FS BLE, OBDLink CX, Vgate iCar Pro BLE, Veepeak BLE, viele „BLE 4.0“-Klone | ja | ja |
+| ELM327 **WLAN** | „ELM327 WiFi“ | ja (Adresse/Port eintragen) | nein |
+| ELM327 **USB** | ELM327-USB-Kabel | ja, Baudrate wird automatisch gesucht | nein |
+| **CT-Bridge** (Eigenbau, Honda K-Line) | ESP32 + L9637D | ja | ja |
+
+Erkannte Bluetooth-LE-Profile: FFF0, FFE0, 18F0, Nordic UART, E7810A71 (Vgate), ISSC/Microchip, dazu eine allgemeine Suche nach weiteren Diensten. Bei älteren Klonen setzt die App den Adapter zuerst mit ATZ zurück.
+
+**Wichtig:** Alle ELM327-Adapter sprechen nur **Standard-OBD**. Ob der Crosstourer darauf antwortet, ist nicht belegt. Für das Honda-eigene K-Line-Protokoll brauchst du den USB-K-Line-Adapter oder die CT-Bridge.
 
 ---
 

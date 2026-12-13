@@ -1,7 +1,7 @@
 {
   "name": "ct-werkstatt",
   "productName": "CT Werkstatt",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Diagnose-App für Honda VFR1200X Crosstourer (nur lesend)",
   "main": "main.js",
   "author": "Erich Peterlevici",
